@@ -128,6 +128,9 @@ ssh "$HOST" "cd $PROD_DIR && MEMOS_DB_LOCAL=1 MEMOS_DB=mnemosyne ./venv/bin/pyth
 
 echo "── 6/6 部署指纹核对 ──"
 python3 scripts/prod_diff.py | tail -1
+# 部署后再打一次快照：让生产树回到干净，并让「跑的是哪个 commit」有仓库内锚点
+ssh "$HOST" "cd $PROD_DIR && git add -A && git -c user.name=deploy -c user.email=deploy@localhost \
+    commit -q -m 'snapshot(prod): 部署后 $HEAD_SHA / $TS' 2>/dev/null || echo '   （部署后无新变化）'"
 
 cat <<EOF
 
