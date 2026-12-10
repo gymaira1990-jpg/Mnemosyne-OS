@@ -36,8 +36,8 @@ HEAD_SHA="$(git rev-parse --short HEAD)"
 echo "   部署版本: $HEAD_SHA（$(git log -1 --format=%s)）"
 
 echo "── 2/4 打包并上传 ──"
-git archive --format=tar.gz HEAD -o /tmp/mne-staging.tar.gz
-scp -q /tmp/mne-staging.tar.gz "$HOST:/tmp/"
+# 直接管道到远端：不落本地 /tmp（Windows 原生 git 会把 /tmp 写成 C:\tmp，实测）
+git archive --format=tar.gz HEAD | ssh "$HOST" "cat > /tmp/mne-staging.tar.gz"
 
 echo "── 3/4 解包并重启 staging ──"
 ssh "$HOST" "set -e
@@ -55,8 +55,8 @@ ssh "$HOST" "set -e
   echo '❌ staging 90s 内未起来'; systemctl status mnemosyne-staging --no-pager | tail -5; exit 1"
 
 if [[ $DO_SMOKE -eq 1 ]]; then
-  echo "── 4/4 冒烟（DB=$DB）──"
-  MEMOS_DB="$DB" python3 scripts/prod_smoke.py "$STAGING_URL"
+  echo "── 4/4 冒烟（DB=$DB，GZ 本机执行，不依赖隧道）──"
+  ssh "$HOST" "cd $STAGING_DIR && MEMOS_DB=$DB ./venv/bin/python3 scripts/prod_smoke.py http://127.0.0.1:8020"
 else
   echo "── 4/4 已跳过冒烟（--no-smoke）──"
 fi

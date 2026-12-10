@@ -58,11 +58,15 @@ def sha(path: str) -> str:
 
 
 def ssh_run(remote: str, script: str, stdin: str | None = None) -> str:
-    p = subprocess.run(["ssh", remote, script], input=stdin,
-                       capture_output=True, text=True)
+    # Windows 文本模式会把 stdin 的 \n 变成 \r\n，远端文件名会带 \r → 逐文件哈希匹配 0（实测）
+    payload = stdin.encode("utf-8") if stdin is not None else None
+    p = subprocess.run(["ssh", remote, script], input=payload,
+                       capture_output=True)
+    out = (p.stdout or b"").decode("utf-8", "replace")
+    err = (p.stderr or b"").decode("utf-8", "replace")
     if p.returncode != 0:
-        raise RuntimeError(f"ssh {remote} 失败(rc={p.returncode}): {p.stderr.strip()[:300]}")
-    return p.stdout
+        raise RuntimeError(f"ssh {remote} 失败(rc={p.returncode}): {err.strip()[:300]}")
+    return out
 
 
 def remote_hashes(remote: str, path: str, names: list[str]) -> dict[str, str]:

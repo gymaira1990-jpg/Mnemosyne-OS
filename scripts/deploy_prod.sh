@@ -15,6 +15,7 @@
 #
 # 用法：
 #   bash scripts/deploy_prod.sh              # 完整流程
+#   bash scripts/deploy_prod.sh --dry-run    # 只读核对：清单/漂移，不动生产
 #   bash scripts/deploy_prod.sh --skip-staging-check   # 紧急情况（会明确警告并记录）
 set -euo pipefail
 
@@ -23,7 +24,11 @@ HOST="${HOST:-gz}"
 PROD_DIR="${PROD_DIR:-/opt/mnemosyne}"
 STAGING_SHA_FILE="${STAGING_SHA_FILE:-/opt/mnemosyne-staging/DEPLOYED_SHA}"
 SKIP_STAGING=0
-[[ "${1:-}" == "--skip-staging-check" ]] && SKIP_STAGING=1
+DRY_RUN=0
+case "${1:-}" in
+  --dry-run) DRY_RUN=1 ;;
+  --skip-staging-check) SKIP_STAGING=1 ;;
+esac
 # 🔴 2026-11-08（DSH 审计 D-8）：光有 `--skip-staging-check` 一个参数太容易顺手跳过预发布
 #   （习惯性跳过 = 预发布环节消失）。改成必须同时设环境变量，两道门。
 if [[ "$SKIP_STAGING" -eq 1 && "${I_KNOW_SKIP_STAGING:-}" != "yes" ]]; then
@@ -46,12 +51,23 @@ echo "   版本: $HEAD_SHA（$(git log -1 --format=%s)）"
 
 STAGING_SHA="$(ssh "$HOST" "cat $STAGING_SHA_FILE 2>/dev/null || echo NONE" | tr -d '[:space:]')"
 echo "   预发布验过的版本: $STAGING_SHA"
-if [[ "$SKIP_STAGING" -eq 0 && "$STAGING_SHA" != "$HEAD_SHA" ]]; then
+if [[ $SKIP_STAGING -eq 0 && $DRY_RUN -eq 0 && "$STAGING_SHA" != "$HEAD_SHA" ]]; then
   echo "❌ 这个提交没在预发布验过（staging=$STAGING_SHA，当前=$HEAD_SHA）"
   echo "   先跑：bash scripts/deploy_staging.sh"
   exit 1
 fi
-[[ "$SKIP_STAGING" -eq 1 ]] && echo "   ⚠️ 已跳过 staging 校验（手动指定，需自负风险）"
+[[ $SKIP_STAGING -eq 1 ]] && echo "   ⚠️ 已跳过 staging 校验（手动指定，需自负风险）"
+
+if [[ $DRY_RUN -eq 1 ]]; then
+  echo "── DRY RUN：只读核对（不动生产）──"
+  set +e
+  python3 scripts/prod_diff.py | tail -12
+  DIFF_RC=${PIPESTATUS[0]}
+  set -e
+  echo "   HEAD: $(git rev-parse --short HEAD) ｜ 工作区干净 ｜ staging=$STAGING_SHA ｜ prod_diff_rc=$DIFF_RC"
+  echo "   判据：prod_diff_rc=0 才可部署；非 0 先按 manifest 处置（回流或登记）"
+  exit 0
+fi
 
 echo "── 2/6 备份当前生产文件 + 打快照 ──"
 ssh "$HOST" "set -e
@@ -76,17 +92,18 @@ echo "── 3/6 上传并覆盖代码（只发部署清单里的文件）──
 # 🔴 2026-11-08 实测：全量 tar 铺开会把开发脚本（release.py/privacy_scan.py 等 8 个）
 #   也铺到生产上 —— 生产该只放运行需要的文件，不该是仓库镜像。
 #   修法：按 deploy/prod-manifest.json 的 deploy 清单打包（git archive 支持 pathspec）。
-python3 - <<'PY' > /tmp/mne-deploy-files.txt
-import fnmatch, json, subprocess, sys
+mapfile -t DEPLOY_FILES < <(python3 - <<'PY'
+import fnmatch, json, subprocess
 m = json.load(open("deploy/prod-manifest.json"))
 tracked = subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split()
 picks = [f for f in tracked
          if any(fnmatch.fnmatch(f, pat) for pat in m["deploy"])]
 print("\n".join(sorted(picks)))
-print(f"待打包 {len(picks)} 个文件（清单 {len(m['deploy'])} 条）", file=sys.stderr)
 PY
-git archive --format=tar.gz HEAD -o /tmp/mne-prod.tar.gz $(tr '\n' ' ' < /tmp/mne-deploy-files.txt)
-scp -q /tmp/mne-prod.tar.gz "$HOST:/tmp/"
+)
+echo "   待打包 ${#DEPLOY_FILES[@]} 个文件（清单 $(python3 -c 'import json;print(len(json.load(open("deploy/prod-manifest.json"))["deploy"]))') 条）"
+# 直接管道到远端：不落本地 /tmp —— Windows 的原生 git 会把 `/tmp/x` 写成 `C:\tmp\x`（实测）
+git archive --format=tar.gz HEAD -- "${DEPLOY_FILES[@]}" | ssh "$HOST" "cat > /tmp/mne-prod.tar.gz"
 ssh "$HOST" "set -e
   sudo tar -xzf /tmp/mne-prod.tar.gz -C $PROD_DIR
   sudo chown -R ubuntu:ubuntu $PROD_DIR
@@ -103,8 +120,8 @@ ssh "$HOST" "set -e
   echo '❌ 生产未起来 —— 立即回滚：cd $PROD_DIR && sudo cp -a .backup-$TS/. . && sudo systemctl restart mnemosyne'
   exit 1"
 
-echo "── 5/6 生产冒烟（库=mnemosyne）──"
-MEMOS_DB=mnemosyne python3 scripts/prod_smoke.py http://127.0.0.1:18010
+echo "── 5/6 生产冒烟（库=mnemosyne，GZ 本机执行，不依赖隧道）──"
+ssh "$HOST" "cd $PROD_DIR && MEMOS_DB=mnemosyne ./venv/bin/python3 scripts/prod_smoke.py http://127.0.0.1:8010"
 
 echo "── 6/6 部署指纹核对 ──"
 python3 scripts/prod_diff.py | tail -1
