@@ -76,7 +76,7 @@ ssh "$HOST" "set -e
   sudo chown -R ubuntu:ubuntu .backup-$TS   # 目录归 ubuntu，否则后面写子目录会 permission denied（实测踩过）
   # 🔴 排除 .backup-*：这些备份目录本身在生产 git 里，不过滤会把「备份的备份」再复制一遍
   #   （2026-11-08 实测：400 个文件里大量嵌套旧备份，真正的回滚点被稀释）
-  # 🔴 2026-11-08 修（DSH 审计 P1-8，已核实）：原来这里是 `| head -400`，
+  # 🔴 2026-11-08 修（DSH 审计 P1-8，已核实）：原来这里是「| head -400」，
   #   超过 400 个文件就**静默截断**——回滚点不完整而脚本还报成功。现改为全量并报数量。
   N=\$(git ls-files | grep -v '^\.backup-' | wc -l)
   echo \"   回滚点覆盖 \$N 个文件\"
@@ -93,6 +93,8 @@ echo "── 3/6 上传并覆盖代码（只发部署清单里的文件）──
 #   也铺到生产上 —— 生产该只放运行需要的文件，不该是仓库镜像。
 #   修法：按 deploy/prod-manifest.json 的 deploy 清单打包（git archive 支持 pathspec）。
 mapfile -t DEPLOY_FILES < <(python3 - <<'PY'
+import sys
+sys.stdout.reconfigure(newline="\n")   # Windows 默认 \r\n 会污染 pathspec
 import fnmatch, json, subprocess
 m = json.load(open("deploy/prod-manifest.json"))
 tracked = subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split()
@@ -101,6 +103,7 @@ picks = [f for f in tracked
 print("\n".join(sorted(picks)))
 PY
 )
+for i in "${!DEPLOY_FILES[@]}"; do DEPLOY_FILES[$i]=${DEPLOY_FILES[$i]%$'\r'}; done
 echo "   待打包 ${#DEPLOY_FILES[@]} 个文件（清单 $(python3 -c 'import json;print(len(json.load(open("deploy/prod-manifest.json"))["deploy"]))') 条）"
 # 直接管道到远端：不落本地 /tmp —— Windows 的原生 git 会把 `/tmp/x` 写成 `C:\tmp\x`（实测）
 git archive --format=tar.gz HEAD -- "${DEPLOY_FILES[@]}" | ssh "$HOST" "cat > /tmp/mne-prod.tar.gz"
