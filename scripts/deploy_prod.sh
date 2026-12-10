@@ -121,7 +121,7 @@ ssh "$HOST" "set -e
   exit 1"
 
 echo "── 5/6 生产冒烟（库=mnemosyne，GZ 本机执行，不依赖隧道）──"
-ssh "$HOST" "cd $PROD_DIR && MEMOS_DB=mnemosyne ./venv/bin/python3 scripts/prod_smoke.py http://127.0.0.1:8010"
+ssh "$HOST" "cd $PROD_DIR && MEMOS_DB_LOCAL=1 MEMOS_DB=mnemosyne ./venv/bin/python3 scripts/prod_smoke.py http://127.0.0.1:8010"
 
 echo "── 6/6 部署指纹核对 ──"
 python3 scripts/prod_diff.py | tail -1

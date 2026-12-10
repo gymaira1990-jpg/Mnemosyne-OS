@@ -40,6 +40,21 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:18010"
 DB = os.getenv("MEMOS_DB", "mnemosyne")
 
 
+def db_run(sql: str):
+    """在「能 ssh gz 的控制机」与「GZ 本机」两种位置都能查库。
+
+    MEMOS_DB_LOCAL=1 → 本机 sudo -u postgres（部署脚本在 GZ 上执行冒烟时用）。
+    否则维持旧行为 ssh gz（Windows 控制面用）。
+    """
+    if os.getenv("MEMOS_DB_LOCAL") == "1":
+        return subprocess.run(
+            ["sudo", "-n", "-u", "postgres", "psql", "-d", DB, "-tAc", sql],
+            capture_output=True, text=True, timeout=60)
+    return subprocess.run(
+        ["ssh", "gz", f'sudo -u postgres psql -d {DB} -tAc "{sql}"'],
+        capture_output=True, text=True, timeout=60)
+
+
 def req(method: str, path: str, body=None, timeout: int = 45):
     data = json.dumps(body).encode() if body is not None else None
     r = urllib.request.Request(BASE + path, data=data, method=method,
@@ -60,9 +75,7 @@ def check_db_reachable() -> tuple[bool, str]:
     被归到 ⚠️ 无法核验 ⇒ 整轮仍然 exit 0、报「通过（5 项）」，守卫形同虚设。
     库名写错是**配置错误**，必须硬失败，不能和「ssh 不可用」混为一谈。
     """
-    p = subprocess.run(
-        ["ssh", "gz", f'sudo -u postgres psql -d {DB} -tAc "select 1"'],
-        capture_output=True, text=True, timeout=60)
+    p = db_run("select 1")
     ok = p.returncode == 0 and "1" in p.stdout
     tail = [ln for ln in (p.stdout + p.stderr).strip().splitlines()
             if ln.strip() and not any(k in ln for k in ("perl", "LANG", "LC_", "supported", "Falling"))]
@@ -122,8 +135,7 @@ def main() -> int:
     if ids:
         q = ("SELECT id||'|'||COALESCE(metadata->>'layer','NULL') FROM memories WHERE id IN ("
              + ",".join(map(str, ids)) + ") ORDER BY id")
-        p = subprocess.run(["ssh", "gz", f'sudo -u postgres psql -d {DB} -tAc "{q}"'],
-                           capture_output=True, text=True, timeout=60)
+        p = db_run(q)
         rows = [l.strip() for l in p.stdout.splitlines()
                 if l.strip() and not any(k in l for k in ("perl", "LANG", "LC_", "supported", "Falling"))]
         layers = [r.split("|")[-1] for r in rows]

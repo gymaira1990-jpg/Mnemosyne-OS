@@ -56,7 +56,7 @@ ssh "$HOST" "set -e
 
 if [[ $DO_SMOKE -eq 1 ]]; then
   echo "── 4/4 冒烟（DB=$DB，GZ 本机执行，不依赖隧道）──"
-  ssh "$HOST" "cd $STAGING_DIR && MEMOS_DB=$DB ./venv/bin/python3 scripts/prod_smoke.py http://127.0.0.1:8020"
+  ssh "$HOST" "cd $STAGING_DIR && MEMOS_DB_LOCAL=1 MEMOS_DB=$DB ./venv/bin/python3 scripts/prod_smoke.py http://127.0.0.1:8020"
 else
   echo "── 4/4 已跳过冒烟（--no-smoke）──"
 fi
