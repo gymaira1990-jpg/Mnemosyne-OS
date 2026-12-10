@@ -5,11 +5,11 @@ Mnemosyne 性能水位告警 (perf_alert.py)
 阈值: 内存>85% / 磁盘>85% / PG连接>80 / 慢查询>2s
 用法: venv/bin/python perf_alert.py
 """
-import os, sys, subprocess, json
+import os, sys, subprocess, json, time
 from datetime import datetime
 
 ALERT_LOG = "/tmp/perf_alert.log"
-THRESHOLDS = {"mem_pct": 85, "disk_pct": 85, "pg_conns": 80, "slow_ms": 2000}
+THRESHOLDS = {"mem_pct": 85, "disk_pct": 85, "pg_conns": 80, "slow_ms": 2000, "cpu_pct": 90}
 
 
 def sh(cmd):
@@ -33,6 +33,21 @@ def main():
         mem_pct = (total - avail) / total * 100
         if mem_pct > THRESHOLDS["mem_pct"]:
             alerts.append(f"[MEM] {mem_pct:.0f}% used")
+    except Exception:
+        pass
+    # CPU 使用率（1 秒采样 /proc/stat；2026-11-19 补，原来没有 CPU 一项）
+    try:
+        def _cpu_sample():
+            with open("/proc/stat", encoding="utf-8") as f:
+                v = [int(x) for x in f.readline().split()[1:]]
+            idle = v[3] + (v[4] if len(v) > 4 else 0)
+            return sum(v), idle
+        t1, i1 = _cpu_sample()
+        time.sleep(1)
+        t2, i2 = _cpu_sample()
+        cpu_pct = (1 - (i2 - i1) / max(t2 - t1, 1)) * 100
+        if cpu_pct > THRESHOLDS["cpu_pct"]:
+            alerts.append(f"[CPU] {cpu_pct:.0f}% used")
     except Exception:
         pass
     # 磁盘
