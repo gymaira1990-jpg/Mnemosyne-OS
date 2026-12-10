@@ -123,9 +123,10 @@ def main() -> int:
             rc, out = run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", "HEAD", "origin/main"])
             check("HEAD 已推送", rc == 0, "未推送的本地提交" if rc != 0 else "")
 
-    # 6. 可选：CI 绿
+    # 6. 可选：CI 绿（gh 的 --commit 只认完整 SHA，短 SHA 会返回空）
     if args.require_ci:
-        rc, out = run(["gh", "run", "list", "-R", REPO_SLUG, "--commit", head,
+        _, full_sha = run(["git", "-C", str(ROOT), "rev-parse", "HEAD"])
+        rc, out = run(["gh", "run", "list", "-R", REPO_SLUG, "--commit", full_sha.strip(),
                        "--limit", "1", "--json", "name,status,conclusion"], timeout=45, env=proxy_env())
         try:
             runs = json.loads(out) if rc == 0 else []
