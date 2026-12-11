@@ -381,7 +381,8 @@ class _MnemosyneClient:
     def search_memories(self, query: str, limit: int = 5, category: str = "") -> list:
         payload = {"query": query, "user_id": self._user_id, "top_k": limit}
         if category:
-            payload["category"] = category
+            # 9.1.3 服务端字段名是 category_filter；发 category 会被静默忽略（2026-12-11 实测）
+            payload["category_filter"] = category
         result = self._call("POST", "/memories/search", json=payload)
         if "error" in result:
             return []
@@ -679,7 +680,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
                     f"{hot_block}"
                 )
             parts.append(
-                "📌 使用 mnemosyne_search/mnemosyne_recall 检索相关记忆。\n"
+                "📌 使用记忆检索工具（MCP: search_memories / dialectic_search / get_hot_memories）检索相关记忆。\n"
                 "📌 当用户聊到技术/项目/偏好等已知话题时，主动搜索记忆并引用。"
             )
             return "\n\n".join(parts)
@@ -687,7 +688,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
             return (
                 "# Mnemosyne 记忆宫殿\n"
                 f"Endpoint: {self._endpoint}\n"
-                "📌 使用 mnemosyne_search/mnemosyne_recall 检索记忆。\n"
+                "📌 使用记忆检索工具（MCP: search_memories / dialectic_search）检索记忆。\n"
                 "📌 当用户聊到已知话题时，主动搜索并引用。"
             )
 
@@ -801,6 +802,11 @@ class MnemosyneMemoryProvider(MemoryProvider):
         写优化 v1.1: 过滤低价值短消息（嗯/好的/ok/继续等），减少 L1 噪音。
         """
         if not self._client:
+            return
+
+        # 默认不在每轮写宫殿：整场由 win_session_archive.py 归档，避免 session/chat 碎片。
+        # 需要旧行为时显式开 MNEMOSYNE_SYNC_TURN=1。
+        if os.environ.get("MNEMOSYNE_SYNC_TURN", "0").strip().lower() not in ("1", "true", "yes", "on"):
             return
 
         self._turn_count += 1
@@ -948,6 +954,10 @@ class MnemosyneMemoryProvider(MemoryProvider):
         """
         if not self._client or action not in ("add", "replace", "remove"):
             return
+        # 默认不镜像内置 MEMORY/USER：单一真源是 MEMORY.md/USER.md；镜像会造第二份规则。
+        # 需要时显式开 MNEMOSYNE_MIRROR_BUILTIN=1。
+        if os.environ.get("MNEMOSYNE_MIRROR_BUILTIN", "0").strip().lower() not in ("1", "true", "yes", "on"):
+            return
         md = metadata or {}
         prev = str(md.get("previous_content") or "")
         if action != "remove" and not content:
@@ -955,7 +965,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
 
         category_map = {
             "user": "preference",
-            "memory": "pattern",
+            "memory": "preference",   # 9.1.3 受控词表无 pattern；误写会被静默归一成 knowledge
         }
         category = category_map.get(target, "fact")
 
@@ -999,8 +1009,8 @@ class MnemosyneMemoryProvider(MemoryProvider):
         if os.environ.get("HERMES_MNEMOSYNE_PROVIDER_TOOLS", "").strip().lower() not in (
                 "1", "true", "yes", "on"):
             return []
-        return [SEARCH_SCHEMA, REMEMBER_SCHEMA, RECALL_SCHEMA, TREE_SCHEMA, HOT_SCHEMA,
-                DIALECTIC_SCHEMA, TIERED_READ_SCHEMA, CONFLICT_SCHEMA, WIKI_SCHEMA, MEDIA_SCHEMA,
+        return [SEARCH_SCHEMA, REMEMBER_SCHEMA, HOT_SCHEMA,
+                DIALECTIC_SCHEMA, CONFLICT_SCHEMA, WIKI_SCHEMA, MEDIA_SCHEMA,
                 PALACE_SUMMON_SCHEMA]
 
     def handle_tool_call(self, tool_name: str, args: dict, **kwargs) -> str:
@@ -1012,24 +1022,20 @@ class MnemosyneMemoryProvider(MemoryProvider):
                 return self._tool_search(args)
             elif tool_name == "mnemosyne_remember":
                 return self._tool_remember(args)
-            elif tool_name == "mnemosyne_recall":
-                return self._tool_recall(args)
-            elif tool_name == "mnemosyne_tree":
-                return self._tool_tree(args)
             elif tool_name == "mnemosyne_hot_memories":
                 return self._tool_hot(args)
             elif tool_name == "mnemosyne_palace_summon":
                 return self._tool_palace_summon(args)
             elif tool_name == "mnemosyne_dialectic":
                 return self._tool_dialectic(args)
-            elif tool_name == "mnemosyne_tiered_read":
-                return self._tool_tiered(args)
             elif tool_name == "mnemosyne_conflicts":
                 return self._tool_conflicts(args)
             elif tool_name == "mnemosyne_wiki":
                 return self._tool_wiki(args)
             elif tool_name == "mnemosyne_media":
                 return self._tool_media(args)
+            elif tool_name in ("mnemosyne_recall", "mnemosyne_tree", "mnemosyne_tiered_read"):
+                return tool_error("该工具依赖的 TMT 端点在 9.1.3 已移除；请用 MCP search_memories / dialectic_search")
             return tool_error(f"未知工具: {tool_name}")
         except Exception as e:
             return tool_error(str(e))

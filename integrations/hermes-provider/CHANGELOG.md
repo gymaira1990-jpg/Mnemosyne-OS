@@ -1,5 +1,15 @@
 # Mnemosyne Memory Provider — CHANGELOG
 
+## v7.9.0 (2026-12-11)
+
+### 适配 Memory OS 9.1.3（Windows 控制面）
+- 搜索分类字段：`category` → `category_filter`（服务端 9.1.3 只认后者）
+- `sync_turn` 默认关闭：整场由 `win_session_archive.py` 归档，避免 session/chat 碎片；`MNEMOSYNE_SYNC_TURN=1` 可恢复
+- 内置 MEMORY/USER 镜像默认关闭：单一真源是 MEMORY.md/USER.md；`MNEMOSYNE_MIRROR_BUILTIN=1` 可恢复
+- 移除已删除端点对应的工具：`mnemosyne_recall` / `mnemosyne_tree` / `mnemosyne_tiered_read`
+- `system_prompt_block` 改指向 MCP 工具名
+- 工具面仍默认 `[]`（`HERMES_MNEMOSYNE_PROVIDER_TOOLS=1` 才放回 8 个）
+
 ## v7.7.0 (2026-08-11)
 
 ### 同步
