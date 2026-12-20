@@ -5,7 +5,7 @@ scripts/release_checks.py — 发布门禁的可执行检查项（v8.0 S3-2 配�
 
 为什么单独成一个脚本
 --------------------
-发布状态机（`gcat-std/scripts/release-gate.py`）按 gcat-std 红线
+发布检查按 [docs/RELEASE-PLAN.md](docs/RELEASE-PLAN.md) 的公开发布清单执行
 **不许用 shell**（`shlex.split` → argv 列表 → 无元字符解释）。
 所以「版本一致 / 隐私扫描 / 服务自报版号 / 变更日志」这些复合检查
 不能写成带管道的 shell 一行，必须是有明确退出码的可执行文件。
@@ -228,23 +228,8 @@ def check_artifact(pointer: str) -> int:
 
 
 def resolve_active_change(path: str) -> str:
-    """支持传 `@active`：从 openspec/ACTIVE 读取当前变更名，拼成 proposal 路径。
-
-    2026-10-26 审计发现：P0 门禁命令里硬编码了具体 change 目录（memos-810-…），
-    每换一版就得手改 release-gate.json —— 又一个「靠人记」的漂移点。
-    """
-    if path != "@active":
-        return path
-    ptr = os.path.join(ROOT, "openspec", "ACTIVE")
-    if not os.path.exists(ptr):
-        return path
-    name = ""
-    for ln in open(ptr, encoding="utf-8"):
-        ln = ln.strip()
-        if ln and not ln.startswith("#"):
-            name = ln
-            break
-    return os.path.join("openspec", "changes", name, "proposal.md") if name else path
+    """Return the plan document path (kept as a hook for future release workflows)."""
+    return path
 
 
 def check_plan(path: str) -> int:
@@ -320,12 +305,9 @@ def check_numbers_consistency(max_age_days: int = 90) -> int:
     import datetime as _dt
 
     checks = [
-        # (人类名, 文件, 首页正则, 详表正则)
-        ("记忆总量", "README.md", r"\*\*Memories\*\* \| ([\d,]+) ", r"\| Memories \| \*\*([\d,]+)\*\*"),
-        ("记忆总量", "README_CN.md", r"\*\*记忆量\*\* \| ([\d,]+) 条", r"\| 记忆总量 \| \*\*([\d,]+)\*\*"),
-        # 首页正则不绑括号位置：文案会改（加 live 数、加口径注），绑排版就会变成「检查假装在跑」
-        ("著录卡", "README.md", r"([\d,]+) catalog cards", r"\| Catalog cards \| \*\*([\d,]+)\*\*"),
-        ("著录卡", "README_CN.md", r"([\d,]+) 张著录卡", r"\| 著录卡 \| \*\*([\d,]+) 张\*\*"),
+        # (人类名, 文件, 首页正则, 详表正则) —— demo 合成语料，可复现（不再写私有部署统计）
+        ("demo 卡片", "README.md", r"\*\*Demo set\*\* \| ([\d,]+) catalog cards", r"\| Demo set \| \*\*([\d,]+) catalog cards"),
+        ("demo 卡片", "README_CN.md", r"\*\*演示集\*\* \| ([\d,]+) 张演示著录卡", r"\| 演示集 \| \*\*([\d,]+) 张演示著录卡"),
     ]
     vals: dict[str, dict[str, str]] = {}
     problems: list[str] = []

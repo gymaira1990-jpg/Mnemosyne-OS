@@ -1,7 +1,7 @@
 # Mnemosyne Memory Provider
 
 > 让 **Hermes Agent** 拥有 Mnemosyne OS 记忆宫殿的官方 Memory Provider。
-> 版本: v7.8.2 | 适配: Hermes Agent (ABC MemoryProvider 协议)
+> 版本: v7.9.0 | 适配: Hermes Agent (ABC MemoryProvider 协议) · Mnemosyne OS 9.1.3
 
 ---
 
@@ -27,7 +27,7 @@ Hermes Agent 的长期记忆插件。启用后，你的 Agent 自动获得：
 # 2. 配置 Hermes 使用 mnemosyne provider
 hermes config set memory.provider mnemosyne
 
-# 3. 可选：指定服务地址（默认 http://127.0.0.1:18010）
+# 3. 可选：指定服务地址（默认 http://127.0.0.1:8010）
 #    在 profile 的 .env 中：
 echo "MNEMOSYNE_ENDPOINT=http://127.0.0.1:8010" >> ~/.hermes/.env
 echo "MNEMOSYNE_USER_ID=default" >> ~/.hermes/.env
@@ -41,7 +41,7 @@ echo "MNEMOSYNE_USER_ID=default" >> ~/.hermes/.env
 
 | 环境变量 | 默认 | 说明 |
 |---------|------|------|
-| `MNEMOSYNE_ENDPOINT` | `http://127.0.0.1:18010` | Mnemosyne API 地址 |
+| `MNEMOSYNE_ENDPOINT` | `http://127.0.0.1:8010` | Mnemosyne API 地址（若走隧道，改成隧道本地端口） |
 | `MNEMOSYNE_USER_ID` | `default` | 用户 ID（多用户隔离用） |
 | `MNEMOSYNE_API_KEY` | 无 | 若服务有鉴权（X-API-Key 头） |
 
@@ -97,7 +97,7 @@ echo "MNEMOSYNE_USER_ID=default" >> ~/.hermes/.env
 
 ## 兼容性说明
 
-- 需要 Mnemosyne OS 服务 v5.3.0+（推荐 v7.x）
+- 需要 Mnemosyne OS 服务 v9.1.3+
 - 依赖 Hermes 的 `agent.memory_provider.MemoryProvider` 基类
 - 无本地模型依赖：所有 LLM/Embedding 调用走 Mnemosyne 服务
 

@@ -73,7 +73,7 @@ def test_templated_metadata_does_not_create_false_conflict():
     （「2.2G 僵尸占用」vs「1.53 GMV 代币」、「22KB 帧」vs「158KB 帧」）。
     """
     items = [
-        {"no": "C", "head": "[结果卡] 档号：K·C 题名：GZ 僵尸清理前先摸清 2.2G 占用 "
+        {"no": "C", "head": "[结果卡] 档号：K·C 题名：生产机僵尸清理前先摸清 2.2G 占用 "
                             "摘要：先摸清 2.2G 里哪些是僵尸 证据：~/.hermes/scripts/ · 2.2G"},
         {"no": "D", "head": "[结果卡] 档号：K·D 题名：待铸 1.53 GMV 首铸验证 "
                             "摘要：约到 1.53 G 时执行 证据：~/.hermes/scripts/ · 1.53 G"},

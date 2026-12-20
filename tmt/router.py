@@ -1,4 +1,4 @@
-# 2026-11-19 技术债清算(T-0805)：level 3/4/5 (tmt_daily/weekly/profiles) 表已删、
+# 2026-11-19 技术债清算()：level 3/4/5 (tmt_daily/weekly/profiles) 表已删、
 # 相关端点已移除，只保留 /consolidate/session（写 tmt_sessions，被 /api/v1/dialectic 消费）。
 # 备份：/opt/backup/techdebt-20261119/router.py.bak
 """
@@ -224,7 +224,7 @@ def compute_parent_heat(children_heats: list) -> float:
 # ── 核心蒸馏算法 ──
 async def consolidate_level(user_id: str, level: int,
                             interval_start, interval_end) -> dict:
-    # 2026-11-19 技术债清算(T-0805)：level 3/4/5 对应的 tmt_daily / tmt_weekly / tmt_profiles
+    # 2026-11-19 技术债清算()：level 3/4/5 对应的 tmt_daily / tmt_weekly / tmt_profiles
     # 三张表已 DROP（数据存于 /opt/mnemosyne/archive/*.csv），只保留 level=2 (tmt_sessions)。
     # 下面 level>=3 的代码保留仅作参考，任何调用在此处立即拒绝，不会落到已删除的表。
     if level not in (2,):

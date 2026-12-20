@@ -45,7 +45,8 @@ import time as _time
 
 def _mk_client():
     """每次创建新客户端，避免连接池缓存断连。"""
-    return httpx.Client(timeout=30, base_url=MNEMOSYNE_URL, limits=httpx.Limits(max_keepalive_connections=2))
+    # trust_env=False: Windows 下 httpx 默认读系统代理(Clash 7897)，会把 127.0.0.1:18010 也送去代理 → 502。
+    return httpx.Client(timeout=30, base_url=MNEMOSYNE_URL, limits=httpx.Limits(max_keepalive_connections=2), trust_env=False)
 
 http = _mk_client()
 

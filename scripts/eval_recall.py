@@ -179,7 +179,7 @@ def run(cases: list[dict], base: str, user: str, k: int, semantic: bool, quiet: 
     print(f"\nrecall@{k} = {hits}/{n} = {rate:.0%}"
           f"（{user} · {'E/C/T + S' if semantic else 'E/C/T'}）")
     sep = rate - tight_rate
-    # T-0684（2026-11-09）：正负样本分开报，否则「弃权能力」被平均分吃掉看不见。
+    # （2026-11-09）：正负样本分开报，否则「弃权能力」被平均分吃掉看不见。
     # 以前 16 题里 12 正 + 4 负，一个总分 94% 完全看不出「负样本其实只对了 3/4」。
     pos_i = [i for i, c in enumerate(cases) if not c.get("forbid")]
     neg_i = [i for i, c in enumerate(cases) if c.get("forbid")]

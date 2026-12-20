@@ -1,6 +1,6 @@
 name: version drift
 
-# 为什么有这条（2026-11-04 主人第三次提「打版本总遗漏」）：
+# 为什么有这条（2026-11-04 维护者多次反馈「打版本总遗漏」）：
 # VERSION 改了、代码推了、tag/Release 忘了 —— 三处对不上，谁也说不清到底发没发。
 # 这条每天自检一次：VERSION ↔ tag ↔ GitHub Release 是否一致，不一致就红，让 GitHub 发邮件提醒。
 # 注意：只有「已推送但不完整」才红；本地未推送的改动不在 CI 视野内（那是 make release-check 的活）。
@@ -19,7 +19,7 @@ jobs:
   drift:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0        # verify 需要 tag 历史
 

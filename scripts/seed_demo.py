@@ -12,9 +12,9 @@
     python3 scripts/seed_demo.py --user me  # 指定 user_id（默认 demo）
     make demo                               # 写 40 张「著录卡」（= --cards evals/demo_cards.jsonl）
 
-🔴 关键区别（第一次装最容易踩）：
-   5 条示例记忆是**裸记忆**，`/memory-os/recall` **不捞它们**（它只查 `content LIKE '[结果卡]%'`）。
-   想验证四通道召回，要用 `--cards` 灌卡片 —— 或者直接 `make demo && make eval`。
+提示：
+   5 条示例记忆是**裸记忆**；v9.1.2 起 `/memory-os/recall` 也能捞到非卡片记忆。
+   想验证四通道召回与评测，用 `--cards` 灌 40 张演示卡 —— `make demo && make eval`。
 """
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ async def run(user: str, clean: bool, cards: str | None = None) -> int:
             total = await conn.fetchval(
                 "select count(*) from memories where user_id=$1 and content like '[结果卡]%'", user)
             print(f"✅ 已写入 {len(items)} 张卡（user_id={user}，库里该用户共 {total} 张卡）")
-            print("下一步：make eval    # 跑 12 道题，看 recall@10（E/C/T 与叠加 S 两组）")
+            print("下一步：make eval    # 跑 16 道题（12 正 + 4 负），看 recall@10")
             return 0
 
         from core.embedding import get_embedding  # 真调 embedding，和正式写入同一条链路

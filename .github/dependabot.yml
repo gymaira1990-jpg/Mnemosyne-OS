@@ -11,6 +11,10 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     labels: ["dependencies"]
+    ignore:
+      # numpy 2.5+ requires Python>=3.12; this project supports Python 3.11+
+      - dependency-name: "numpy"
+        versions: [">=2.5.0"]
     groups:
       # 小版本升级合一个 PR，避免噪音
       minor-and-patch:

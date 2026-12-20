@@ -1,72 +1,56 @@
-# 版本规划（2026-11-07 立）
+# Versioning and release policy
 
-> 主人原话：「你这边发版是不是发的太频繁了？规划好的一个阶段性的任务，完全跑完了，
-> 我们两个确定没问题了再发。这个逻辑不对的，应该是我们先计划出一个版本来，
-> 完成目标之后再发。」
+> This is the public release policy for Mnemosyne OS. Environment-specific deployment steps are kept
+> outside the product repository.
 
-## 为什么改
+## Versioning
 
-2026-11-07 一天发了 **9 个 patch**（9.0.20 → 9.0.28），每完成一段就 tag + Release。
-后果：
+Mnemosyne OS follows **Semantic Versioning** in a stage-based cadence:
 
-| 问题 | 具体代价 |
-|---|---|
-| 仓库日志噪音 | release 列表变成「工作流水」，看不出哪里是里程碑 |
-| 验证成本重复 | 每个 patch 都要跑一遍全量门禁 + 部署 + 回证（约 6–10 分钟） |
-| 版本号失去意义 | 9.0.2x 这十个号之间没有「阶段性差别」 |
-| 对外可读性差 | 别人看你一天九个版本，只会觉得没规划 |
+| Change | Level | Notes |
+|---|---|---|
+| Breaking API / schema change | **MAJOR** | Requires migration notes and an upgrade guide |
+| One milestone feature set | **MINOR** | Milestone goals and acceptance criteria must be green before release |
+| Bug / security / performance fix | **PATCH** | Small, focused; may ship between milestones |
 
-## 新规矩（立即生效）
+### Rules
 
-1. **一个阶段 = 一个版本。** 阶段目标先写死在下面这张表里，达标前**不发版**。
-2. 阶段内的改动照常提交 `main`（保持随时可回滚），但**不打 tag、不发 Release**。
-3. 阶段收尾需要三件齐：① 目标表全绿 ② 全量门禁（测试/ lint / prod-diff / CI）全绿
-   ③ **主人确认**。三者齐了才 tag + Release 一次。
-4. 阶段中途发现新问题 → 进「下一阶段候选」，不临时插进当前版本（防止范围蔓延）。
-5. 生产部署不受此限：**代码可以先上生产验证，版本号后置**——部署是运维动作，发版是对外承诺。
+1. **One stage = one version.** During a stage, changes land on `main` and are deployed to production for
+   validation, but **no tag and no GitHub Release** is created until the stage is complete.
+2. Release freeze: `VERSION` stays at the last released version during the stage; `CHANGELOG.md` for the
+   next version is prepared with the release commit.
+3. A release is complete only when all three are true:
+   - stage goals and acceptance criteria are green;
+   - local tests, lint, privacy check, version consistency, and CI (on the release commit) are green;
+   - the maintainer explicitly approves the public release.
+4. Production deployment and public release are separate operations:
+   deployment is an operational action; a GitHub tag + Release is a **public commitment**.
+5. Version number appears in a fixed set of public places (checked by
+   `python3 scripts/release_checks.py version-consistency`): `VERSION`, bilingual README badges and
+   version-table top rows, `CHANGELOG.md`, `ROADMAP.md`, `AGENTS.md`, `PROGRESS.md`, `INSTALL.md`,
+   `requirements.txt` header, `SECURITY.md`, `.github/SECURITY.md`, `PROJECT.md`, `DEPLOY-FOR-AI.md`,
+   `docs/VERIFICATION.md`.
 
-## 当前阶段：9.0.29「可度量 + 可求证」（进行中）
+## Public release checklist
 
-| # | 目标 | 判据 | 状态 |
-|---|---|---|---|
-| 1 | 评测尺子可信 | 负样本 + 区分度自检；真跑能掉分不虚高 | ✅ |
-| 2 | 拿不准就问人 | `confirm_margin`；求证率 ≤20%/16 题 | ✅ |
-| 3 | 裁决回写 | 选中 ⇒ heat+0.05 / access+1；越权改不动 | ✅ |
-| 4 | 使用即训练 | `make eval-live` 裁决题并入基线、去重 | ✅ |
-| 5 | 三段式采样 | 前/中/后 + 话题漂移 + 不足时回捞 | ✅ |
-| 6 | 冲突检测 | 真实数据 3000 卡 → 5 对疑似（可复现） | ✅ |
-| 7 | **冲突裁决规则** | 5 对全部人工核过 ⇒ **5/5 假阳性**（见下）⇒ 结论：当前语料无数字级冲突，**规则不立**（不拍脑袋） | ✅ |
-| 8 | **裁决通道** | `source=conflict` + `rejected_ids`：选中 reliability +0.10、被否 −0.10（下限 0）；7 条测试 | ✅ |
-| 9 | **全链路回归** | eval-live 一批真实题跑通，数字写进 README | ⬜ |
+1. `python3 -m pytest tests/ -q` — full test suite green.
+2. `python3 scripts/release_checks.py version-consistency` — all version locations aligned.
+3. `python3 scripts/release_checks.py privacy` — zero sensitive hits.
+4. `python3 scripts/docs_audit.py` — links, referenced files, internal-term blacklist, duplicate headings all clean.
+5. `bash scripts/verify.sh --local` — syntax check green.
+6. Clean-room install smoke: fresh clone in an empty environment follows `INSTALL.md` / `DEPLOY-FOR-AI.md`,
+   runs `bash scripts/smoke_install.sh` against an empty database (offline embedding stub: schema + API +
+   40 demo cards + recall), and passes `scripts/doctor.py` where model keys are configured.
+7. Update `CHANGELOG.md` with user-facing notes (Added / Changed / Fixed / Security / Upgrade).
+8. Commit the release, update `VERSION` and aligned documents, tag `vX.Y.Z`, push `main` and the tag,
+   create the GitHub Release, then verify CI on the tagged commit.
+9. Never rewrite history of a published tag; fixes go into the next patch release.
 
-### 第 7 项的真实结论（负面但值钱）
+## Documentation freshness
 
-| 轮 | 判据 | 结果 | 人工核对 |
-|---|---|---|---|
-| 1 | 数字 + 语境重合 0.6 | 331 对 | 抽样误报 |
-| 2 | + 连续公共子串 ≥ 4 | 5 对 | **5/5 假阳性**：「22KB 帧」vs「158KB 帧」是两个不同实验；「2.2G 僵尸」vs「1.53 GMV」毫不相干 |
-| 3 | + **题名相似 ≥ 0.4**、只比摘要正文 | 1 对 | 仍是假阳性：v4 含 7 张图 / v6 含 8 张图，两个版本都对 |
-
-⇒ **提炼型结果卡里，「同一说法两个数字」几乎不存在**（同一事实只会落一张卡）。
-所以「前段 vs 回捞谁优先」这条规则**缺少真实样本，暂不立**——按「先有样本再定规则」办事，
-省掉一条拍脑袋的规则。检测器保留（换语料可能有用），判据与假阳性样例已进测试。
-
-⇒ 7/8/9 完成 + 主人确认 = 发 **9.0.29**（一次性）。
-
-## 下一阶段候选（别插队）
-
-- 9.1.x（minor 由主人定）：多 Agent 可见域 `scope`（private/shared/project）
-- 回捞边界策略（捞几场、按什么排序）
-- 检索「弃权」的更好信号（分数阈值已证否，见 9.0.22）
-- `main.py` 拆 service 层
-
-## 发布检查清单（一次性，照着跑）
-
-```bash
-cd ~/mnemosyne-dev
-make test && make lint && make prod-diff && make numbers-check
-env -u PYTHONPATH hermes verify --json          # 记录证据
-git tag -a v<版本> -m "<阶段名>"; git push origin main && git push origin v<版本>
-gh release create v<版本> --notes-file <CHANGELOG 对应段>
-# 回证：独立 clone 隐私扫描 + 该 sha 的 CI 结果 + 生产自报版本
-```
+- Active docs are indexed in [docs/README.md](README.md); superseded docs move to `docs/archive/`
+  with a clear banner instead of being silently deleted.
+- Numeric claims must be reproducible from the repository (demo/eval scripts or SQL in
+  [docs/VERIFICATION.md](VERIFICATION.md)); avoid private deployment statistics in product docs.
+- English/Chinese README provide the same top-level sections; translation status for deeper docs is tracked
+  in [docs/en/README.md](en/README.md).

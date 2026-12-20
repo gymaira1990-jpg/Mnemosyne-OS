@@ -15,7 +15,7 @@
 ## 为什么这些逻辑要搬到服务端
 
 以前它们在我本地的 Python 脚本里（sandbox/mem9），本机一关机就全停。
-主人 2026-11-03 指出：「本机会关机，主体功能肯定是跟着 Memory OS 走，
+设计说明（2026-11-03）：「本机会关机，主体功能肯定是跟着 Memory OS 走，
 不是说还专门有了一个管家」。
 
 挂载方式（main.py）：
@@ -44,7 +44,7 @@ RECENT_HINTS = ("上次", "最近", "刚才", "昨天", "前天", "上一回", "
 # 与客户端 recall.py 保持一致的领域词典（后续可移到配置表）
 DOMAIN_LEX = {
     "出图": ["出图", "生图", "配图", "seedream"],
-    "小本本": ["小本本", "日记", "手账", "diary"],
+    "日记": ["日记", "日记本", "手账", "diary"],
     "召回": ["召回", "检索", "搜索", "命中", "recall"],
     "记忆": ["记忆", "mnemosyne", "宫殿", "memory", "结果卡", "memory os"],
     "台账": ["台账", "gcat-track", "任务卡"],
@@ -117,7 +117,7 @@ def _ent_hit(e: str, text: str) -> bool:
 
 
 def answerability(query: str, text: str) -> float:
-    """候选答案与问题的实体契合度 0~1（T-0689，2026-11-09）。
+    """候选答案与问题的实体契合度 0~1（2026-11-09）。
 
     实测（55 正样本 + 10 负样本）：
       · 正样本 ≥0.3 占 94%（48/51）；负样本 ≥0.3 只占 20%（2/10）
@@ -145,7 +145,7 @@ def expand_kw(kws: List[str]) -> List[str]:
     return out
 
 
-# ── 全库 df 缓存（2026-11-09，T-0696）──────────────────────────────
+# ── 全库 df 缓存（2026-11-09）──────────────────────────────
 # 2026-11-08 的结论「全库 df 在请求路径上算不起」只在**每次现算**时成立：
 # 中文 ILIKE 走不了 pg_trgm（<3 字符），8 个词就是 8 次全表扫 → 800ms+。
 # 但 memory_keywords 表已经把词频物化好了（164.8 万行 / 79,879 个 token），
@@ -206,7 +206,7 @@ def _kw_weight(k: str) -> float:
 
 
 # ---------- 数据访问 ----------
-# 判重口径（2026-11-03 T-0594）：被管家判定为「同一张卡的另一代」的卡
+# 判重口径（2026-11-03）：被管家判定为「同一张卡的另一代」的卡
 # （metadata.dup_verdict='same'）默认**不参与召回** —— 不是删，恢复只需改这个标记。
 # 动机：K· 一代与 M· 一代存在 825 对同 sid 同题名重复，重复候选会挤占 top-k。
 
@@ -261,6 +261,10 @@ async def _multi_kw(kws: List[str], user_id: str = "default", limit: int = 5000)
       旧实现按 `kw_hit DESC` 取前 60/300 —— 命中泛词多的卡先把窗口占满，
       命中稀有锚点的正确记忆根本进不来（实测「TMT 的 L3 表缺哪个字段」永远搜不到）。
       现在全量返回候选，真正的排序交给调用方按 IDF 做。
+    命中词 `hit_kws` 从 SQL 逐行 unnest+ILIKE 挪到 Python 一次算。
+      实测生产库 5000 候选 × 9 词：SQL lateral unnest 每行重复扫 content → 1820ms；
+      取回 content（4MB）后 Python lower()+substring 一次过 → 合计 ~400ms（fetch 275ms + py 120ms），
+      语义完全一致（大小写不敏感子串），召回结果/打分不变。
     """
     kws = [k for k in (x.strip() for x in kws) if k]
     if not kws:
@@ -278,19 +282,32 @@ async def _multi_kw(kws: List[str], user_id: str = "default", limit: int = 5000)
               --   而库里 33,165 条未删除记忆中只有 3,622 条（11%）是这个形态 ⇒
               --   **89% 的记忆在关键词通道里彻底搜不到**（含全部 4,375 条蒸馏知识）。
               AND (m.metadata->>'dup_verdict') IS DISTINCT FROM 'same'
-              -- 一次正则扫描拿候选；只对候选行逐词算命中（成本从 全表×N 降到 候选×N）
+              -- 一次正则扫描拿候选；只对候选行算命中词（见下方 Python：不再在 SQL 里逐词 ILIKE）
               AND m.content ~* $2
-            LIMIT $4
+            LIMIT $3
         )
-        SELECT c.id, c.category, c.no, left(c.content, 200) AS head, c.is_card,
-               (SELECT array_agg(t.kw ORDER BY t.kw) FROM unnest($3::text[]) AS t(kw)
-                 WHERE c.content ILIKE '%' || t.kw || '%') AS hit_kws,
-               array_length($3::text[], 1) AS n_kw
+        SELECT c.id, c.category, c.no, c.is_card, c.content
         FROM cand c
     """
     async with pool.acquire() as conn:
-        rows = await conn.fetch(sql, user_id, pattern, kws, int(limit))
-    return [dict(r) for r in rows]
+        rows = await conn.fetch(sql, user_id, pattern, int(limit))
+    kw_lower = [(k, k.lower()) for k in kws]
+    n_kw = len(kws)
+    out: List[dict] = []
+    for r in rows:
+        content = r["content"] or ""
+        lowered = content.lower()
+        hits = sorted(k for k, kl in kw_lower if kl in lowered)
+        out.append({
+            "id": r["id"],
+            "category": r["category"],
+            "no": r["no"],
+            "head": content[:200],
+            "is_card": r["is_card"],
+            "hit_kws": hits or None,
+            "n_kw": n_kw,
+        })
+    return out
 
 
 async def _recent(days: int, kws: List[str], user_id: str = "default", limit: int = 30) -> List[dict]:
@@ -337,7 +354,7 @@ def _should_abstain(ranked: List[dict], threshold: float) -> bool:
 def _needs_confirmation(ranked: List[dict], margin: float) -> bool:
     """求证判据：**拿不准就问**，而不是硬给一个答案（margin<=0 表示关闭）。
 
-    两种「拿不准」（2026-11-07 主人定：召回不可能 100%，宁可多给候选让人裁）：
+    两种「拿不准」（2026-11-07 设计原则：召回不可能 100%，宁可多给候选让人裁）：
       1. 并列：top1 与 top2 分数差 < margin —— 两条都像，选谁都是猜；
       2. 单条微弱：只有 1 条候选且分数低（< margin），孤证不立。
     分数高且明显领先时不打扰人。
@@ -421,7 +438,7 @@ async def recall(body: RecallIn = Body(...)):
     if not q:
         return {"candidates": [], "error": "query 不能为空"}
 
-    # T-0696：刷新全库 df 缓存（TTL 10 分钟，命中缓存时是纯 dict 判断，0 查询）
+    # 刷新全库 df 缓存（TTL 10 分钟，命中缓存时是纯 dict 判断，0 查询）
     await _load_df()
 
     chans: dict[str, List[dict]] = {}
@@ -511,7 +528,7 @@ async def recall(body: RecallIn = Body(...)):
     resp = {"query": q, "user_id": uid, "keywords": kws, "expanded": kws_exp,
             "channel_counts": {k: len(v) for k, v in chans.items()},
             "candidates": out[:limit]}
-    # 答案契合度（2026-11-09，T-0689）：给每条候选打「这条到底有没有答到问题」的分。
+    # 答案契合度（2026-11-09）：给每条候选打「这条到底有没有答到问题」的分。
     # 只出信号、不拦截 —— 硬拦会误杀近义表达的正样本（见 answerability() 注释）。
     for c in resp["candidates"]:
         c["answerability"] = round(answerability(q, c.get("head") or ""), 3)
@@ -729,7 +746,7 @@ async def stats():
 
 @router.get("/diary")
 async def diary(limit: int = 400):
-    """小本本：每日日记 + 心里话 + 情感卡。
+    """日记：每日日记 + 心里话 + 情感卡。
 
     三类分开查，因为它们的 created_at 分布差很远：
     日记是今天批量导入的、情感卡是昨晚生成的 —— 混在一起 order by created_at

@@ -10,13 +10,13 @@ Conventional Commits：`feat:` `fix:` `docs:` `style:` `refactor:` `perf:` `test
 3. 改 → `pytest tests/` → commit → push → 开 PR → **盯 CI 全绿**
 
 ## 改动前必做
-- 改**行为** → 先在 `openspec/changes/<name>/` 写 `proposal.md`，改完合入 `openspec/specs/` 并归档
+- 改**行为** → 在 PR 描述里写清动机、判据与反证；行为变化必须配测试
 - 改**对外接口 / 字段名 / 参数位置** → 必须加契约测试 + 反证（`git stash` 掉修复后必须红）
 - **架构取舍** → 补 `docs/adr/NNNN-*.md`
 
 ## 发版
 四段式门禁：A 开发 → B 测试全绿 → C 真实链路验收 → D tag/push/Release。
-版本号**三处一致**：`VERSION` / 双语 README badge / `CHANGELOG.md`。发版前跑 `scripts/version-scan.sh`。
+版本号落点全部一致（15 处）：`python3 scripts/release_checks.py version-consistency`；发布清单见 [docs/RELEASE-PLAN.md](docs/RELEASE-PLAN.md)。
 
 ## 红线
 - ❌ 绝不硬编码 API Key / 真实 IP / 域名 / 密码

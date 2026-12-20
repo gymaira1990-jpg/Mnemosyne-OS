@@ -137,18 +137,18 @@ def check(text: str) -> tuple[list[str], list[str]]:
 GOOD = """[结果卡] 档号：K·GEN·2026-0841
 题名：修 SVG 箭头不显示
 摘要：定位到 marker 的 id 与 defs 里的引用对不上，改成显式 url(#id) 后箭头正常显示，回归了同页另外两处图标。
-实体：v9.0.10 · T-0642 · docs/CARD-SPEC.md
-证据：T-0642 · 64624c6 · docs/CARD-SPEC.md
+实体：v9.0.10 · ISSUE-642 · docs/CARD-SPEC.md
+证据：ISSUE-642 · 64624c6 · docs/CARD-SPEC.md
 标签：svg 前端 修复
 来源：sid=2f1c9a3e-7b41-4c8e-9d2a-0f6b5c1e8a77"""
 
 BAD = [
     ("缺档号", GOOD.replace("[结果卡] 档号：K·GEN·2026-0841\n", "")),
     ("摘要太短", GOOD.replace("摘要：定位到 marker 的 id 与 defs 里的引用对不上，改成显式 url(#id) 后箭头正常显示，回归了同页另外两处图标。", "摘要：修好了")),
-    ("证据是残句", GOOD.replace("证据：T-0642 · 64624c6 · docs/CARD-SPEC.md", "证据：T-0642 · 这个我看了半天应该就是这里的问题。")),
-    ("证据指向 scratch", GOOD.replace("证据：T-0642 · 64624c6 · docs/CARD-SPEC.md", "证据：/home/x/scratch/probe.py")),
+    ("证据是残句", GOOD.replace("证据：ISSUE-642 · 64624c6 · docs/CARD-SPEC.md", "证据：ISSUE-642 · 这个我看了半天应该就是这里的问题。")),
+    ("证据指向 scratch", GOOD.replace("证据：ISSUE-642 · 64624c6 · docs/CARD-SPEC.md", "证据：/home/x/scratch/probe.py")),
     ("缺来源", GOOD.replace("来源：sid=2f1c9a3e-7b41-4c8e-9d2a-0f6b5c1e8a77", "来源：无")),
-    ("字段顺序乱", GOOD.replace("题名：修 SVG 箭头不显示\n摘要：", "摘要：").replace("实体：v9.0.10 · T-0642 · docs/CARD-SPEC.md", "实体：v9.0.10 · T-0642 · docs/CARD-SPEC.md\n题名：修 SVG 箭头不显示")),
+    ("字段顺序乱", GOOD.replace("题名：修 SVG 箭头不显示\n摘要：", "摘要：").replace("实体：v9.0.10 · ISSUE-642 · docs/CARD-SPEC.md", "实体：v9.0.10 · ISSUE-642 · docs/CARD-SPEC.md\n题名：修 SVG 箭头不显示")),
 ]
 
 

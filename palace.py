@@ -40,7 +40,7 @@ CATEGORY_TO_WING = {
 ROOM_KEYWORDS = [
     ("proxy", ["xray", "代理", "proxy", "2081", "2082", "1080", "clash", "分流", "geosite"]),
     ("deploy", ["部署", "deploy", "发布", "rsync", "scp", "systemd", "重启", "升级"]),
-    ("secret", ["密钥", "key", "token", "保险柜", "密码本", "password", "pat", "凭证", "api_key"]),
+    ("secret", ["密钥", "key", "token", "密码本", "密码本", "password", "pat", "凭证", "api_key"]),
     ("security", ["安全", "审计", "漏洞", "扫描", "权限", "ssh", "入侵", "加固"]),
     ("domain", ["域名", "domain", "dns", "解析", "cdn"]),
     ("repo", ["仓库", "repo", "github", "git", "commit", "push", "分支"]),
@@ -52,7 +52,7 @@ ROOM_KEYWORDS = [
     ("skill", ["技能", "skill", "流程", "workflow", "sop"]),
     ("lesson", ["坑", "教训", "pitfall", "踩过", "注意", "报错", "失败"]),
     ("idea", ["灵感", "idea", "方向", "迭代", "规划", "roadmap", "设想"]),
-    ("user", ["用户", "user", "偏好", "喜欢", "主人", "想要"]),
+    ("user", ["用户", "user", "偏好", "喜欢", "想要"]),
     ("content", ["内容", "文章", "公众号", "小红书", "文案", "视频"]),
     ("billing", ["余额", "充值", "账单", "billing", "费用", "价格", "额度"]),
     ("model", ["模型", "model", "llm", "deepseek", "豆包", "doubao", "ark", "prompt"]),
@@ -523,7 +523,7 @@ if __name__ == "__main__":
         ("在生产服务器部署xray代理，2081端口，systemd服务", "ops"),
         ("用户喜欢红果短剧风格的AI美女图", "preference"),
         ("数据库密码写在 config/secrets.env 第3行", "ops"),
-        ("密钥存在保险柜里，第三行是细粒度PAT", "ops"),
+        ("密钥存在密码本里，第三行是细粒度PAT", "ops"),
         ("mnemosyne蒸馏链修复，双底座DeepSeek", "worklog"),
     ]
     print("=== 分类自测 ===")

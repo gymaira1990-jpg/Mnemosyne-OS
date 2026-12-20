@@ -60,7 +60,7 @@ curl -s http://127.0.0.1:8010/               #         → {"service":"Mnemosyne
 .venv/bin/python3 scripts/seed_demo.py       # 判据 3：写入 5 条 + 检索演示成功
 ```
 
-三条都过 = 部署完成。任何一条不过，跑 `doctor.py` 看它说缺什么，**按它给的命令修**，别自己发明方案。
+三条都过 = 部署完成。任何一条不过，跑 `scripts/doctor.py` 看它说缺什么，**按它给的命令修**，别自己发明方案。
 
 ---
 
@@ -91,7 +91,7 @@ curl -s http://127.0.0.1:8010/               #         → {"service":"Mnemosyne
 
 | 症状 | 原因 | 处置 |
 |---|---|---|
-| `no unique or exclusion constraint matching the ON CONFLICT` | 用了旧版 `schema.sql`（少 22 个索引） | 重新导入 `docs/schema.sql`（9.0.5+） |
+| `no unique or exclusion constraint matching the ON CONFLICT` | 用了旧版 `docs/schema.sql`（少 22 个索引） | 重新导入 `docs/schema.sql`（9.0.5+） |
 | `.env` 填了但配置不生效 | 版本早于 9.0.5（没有 `load_dotenv`） | 升级到 9.0.5+，或 `set -a; . ./.env; set +a` 后启动 |
 | `embedding API 失败: HTTP 401` | key 无效 / 未开通 doubao-embedding | 换 key，或 `MODEL_BACKEND=openai` + 其他端点 |
 | 端口被占用 | 已有实例在跑 | `ss -lntp \| grep 8010`；或改 `.env` 的 `MNEMOSYNE_PORT` |
@@ -101,7 +101,6 @@ curl -s http://127.0.0.1:8010/               #         → {"service":"Mnemosyne
 
 ## 6. 想二开的话
 
-- 能力清单（系统现在做什么）：`openspec/specs/`
 - 端点权威：`GET /api/v1/capabilities`（**不要凭印象写字段名和参数位置**）
 - 架构：`docs/ARCHITECTURE.md`；集成：`docs/INTEGRATION.md`
 - 改行为的流程与红线：`AGENTS.md`（那是给改代码的 Agent 看的，不是部署用的）

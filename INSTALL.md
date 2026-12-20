@@ -116,9 +116,9 @@ brew install pgvector
 git clone https://github.com/gymaira1990-jpg/Mnemosyne-OS.git
 cd Mnemosyne-OS
 
-# 导入完整表结构（23 张表：记忆/卡片/分类树/实体/技能/日记）
+# 导入完整表结构（24 张表：记忆/卡片/分类树/实体/技能/日记）
 # ⚠️ 需用数据库超级用户（如 postgres）执行：CREATE EXTENSION 需要高权限
-# schema.sql 自带 CREATE EXTENSION（vector / pg_trgm），导入即自动建扩展
+# docs/schema.sql 自带 CREATE EXTENSION（vector / pg_trgm），导入即自动建扩展
 sudo -u postgres psql -d mnemosyne -f docs/schema.sql
 
 # 导入后把权限交给应用用户（只需要 public —— 9.0 起不再有 ag_catalog / mnemosyne_graph）
@@ -129,7 +129,7 @@ sudo -u postgres psql -d mnemosyne -c "GRANT ALL ON ALL SEQUENCES IN SCHEMA publ
 PGPASSWORD=your-strong-password psql -h 127.0.0.1 -U mnemosyne -d mnemosyne -c "\dt"
 ```
 
-> schema.sql 是纯结构（零数据），可安全导入。首次启动服务时还会自动创建宫殿相关表（幂等）。
+> docs/schema.sql 是纯结构（零数据），可安全导入。首次启动服务时还会自动创建宫殿相关表（幂等）。
 
 ### 3. 配置模型后端
 
@@ -185,7 +185,7 @@ python main.py
 # → FastAPI 服务监听 http://127.0.0.1:8010
 ```
 
-> 端口与监听地址由 `MNEMOSYNE_PORT` / `MNEMOSYNE_HOST` 控制（默认 `8010` / `127.0.0.1`），v7.8.3 起真正生效（v8.0.0 沿用）；无需改代码。
+> 端口与监听地址由 `MNEMOSYNE_PORT` / `MNEMOSYNE_HOST` 控制（默认 `8010` / `127.0.0.1`），v7.8.3 起生效；无需改代码。
 
 > 生产环境建议用 systemd 或进程管理器。参考 [deploy/mnemosyne.service](deploy/mnemosyne.service)（uvicorn 双 worker）。
 
@@ -210,7 +210,7 @@ python3 scripts/seed_demo.py     # 写入 5 条示例记忆并演示一次检索
 ```bash
 # 健康检查
 curl http://127.0.0.1:8010/api/v1/echo
-# → {"status":"ok","service":"Mnemosyne OS","version":"9.0.9"}
+# → {"status":"ok","service":"Mnemosyne OS","version":"9.1.3"}
 
 # 存入一条记忆
 curl -X POST http://127.0.0.1:8010/api/v1/memories \

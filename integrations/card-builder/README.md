@@ -26,8 +26,8 @@ python3 integrations/card-builder/build_cards.py example_session.json > /tmp/car
 [结果卡] 档号：K·GEN·2026-0001
 题名：把导出脚本的编码问题修一下，中文全乱码
 摘要：已修好。根因是 open() 没写 encoding，在中文 Windows 上按 GBK 解码…
-实体：T-0642 · 64624c6 · scripts/export.py
-证据：T-0642 · 64624c6 · scripts/export.py
+实体：ISSUE-642 · 64624c6 · scripts/export.py
+证据：ISSUE-642 · 64624c6 · scripts/export.py
 标签：GEN
 来源：sid=demo-0001
 ```

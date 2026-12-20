@@ -1,6 +1,7 @@
 # docs/ 索引
 
 > 先看这几份就够了。带「历史」标记的是归档，保留是为了可追溯，不必从头读。
+> **Last verified against v9.1.3: 2026-12-20**（活跃文档经链接/引用文件/内部词自动体检：`python3 scripts/docs_audit.py`）。
 
 ## 现在有效
 
@@ -14,18 +15,16 @@
 | [SECRETS-AND-PASSKEY.md](SECRETS-AND-PASSKEY.md) | 六类密钥、通行密钥注册顺序、轮换与丢失恢复 | 管密码/密钥 |
 | [ENV.md](ENV.md) | 全部环境变量与默认值 | 部署调参 |
 | [STAGING.md](STAGING.md) | 预发布环境：为什么必须有、隔离证明、四条判据、其他项目怎么套 | 任何上线前 |
-| [RELEASE-PLAN.md](RELEASE-PLAN.md) | 版本规划与发布节奏（一个阶段 = 一个版本） | 想发版之前 |
-| [AUDIT-20261108.md](AUDIT-20261108.md) | 流程与功能深度审计：13 个缺陷、反证记录、性能基线、已知边界 | 想确认「这东西可靠吗」 |
+| [RELEASE-PLAN.md](RELEASE-PLAN.md) | 公开版本策略：SemVer、阶段制、发布清单、文档新鲜度 | 发版 / 维护文档之前 |
 | [VERIFICATION.md](VERIFICATION.md) | 验收判据与复算 SQL（怎么自己核一遍） | 不信 README 的数字 |
 | [MULTI-AGENT-SEAM.md](MULTI-AGENT-SEAM.md) | 多 Agent 的隔离口子：user_id 范围、可见域设计 | 要让多个 Agent 共用 |
 | [CARD-SPEC.md](CARD-SPEC.md) | 著录卡规格：档号、实体、证据行、字段约定 | 写卡片/改召回 |
-| [GATE-9.0.0.md](GATE-9.0.0.md) | 9.0 大版本的验收闸门清单 | 考古 9.0 怎么验的 |
 | [INTEGRATION.md](INTEGRATION.md) | Hermes / MCP / Python SDK 接入 | 接到别的 Agent |
 | [AGENT-USAGE.md](AGENT-USAGE.md) | 给 AI 助手看的最小用法 | 让 Agent 自己读 |
 | [WHITEPAPER.md](WHITEPAPER.md) | 设计哲学（为什么是宫殿不是抽屉） | 想理解取舍 |
 | [palace-architecture.md](palace-architecture.md) | 分类树 / 索书号的详细设计 | 用 Palace 层的人 |
-| [schema.sql](schema.sql) | 完整表结构（21 张表） | 建库 |
-| [en/](en/) | 英文版核心文档（ARCHITECTURE / API / STAGING） | 给不看中文的读者 |
+| [schema.sql](schema.sql) | 完整表结构（24 张表） | 建库 |
+| [en/](en/) | 英文版核心文档（ARCHITECTURE / API / STAGING）+ 翻译状态表 | 给不看中文的读者 |
 | [adr/](adr/) | 架构决策记录 | 想知道「为什么不用 X」 |
 | [design/](design/) | 逐版设计稿 | 考古 |
 

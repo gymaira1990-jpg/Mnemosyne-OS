@@ -62,7 +62,7 @@ def run(cmd: list[str], timeout: int = 120) -> tuple[int, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mnemosyne 备份可恢复性复验（只读）")
-    ap.add_argument("--dir", default=os.path.expanduser("~/noah-buffer/backups"),
+    ap.add_argument("--dir", default=os.path.expanduser("~/mnemosyne-backups"),
                     help="备份目录")
     ap.add_argument("--max-age-hours", type=float, default=30.0)
     ap.add_argument("--min-bytes", type=int, default=1_000_000)

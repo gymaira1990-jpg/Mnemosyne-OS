@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """context_pack.py —— 三段式采样：前（历史）→ 中（当前会话）→ 后（输出要求）
 
-主人 2026-11-07 定的方向：
+设计方向（2026-11-07）：
     「采样的时候一定要做前中后三个阶段的反应。前就是以前的资料来整理，
       中就是当前的会话，后就是输出的结果。输出的结果要根据前中来处理。
       关键点是 AI 的自主性——思考、查看和回忆。」
@@ -231,7 +231,7 @@ def main() -> int:
     }
     pack["verdict"] = verdict(pack["prior"], sess, a.min_score, a.min_turns,
                               drift=drift, drift_limit=a.drift_limit)
-    # 判「不足」时主动回捞历史会话原文（主人：缺上下文就往前捞，别硬答）
+    # 判「不足」时主动回捞历史会话原文（缺上下文就往前捞，别硬答）
     if a.widen and not pack["verdict"]["sufficient"]:
         pack["history"] = widen_history(a.query, sess["session"], limit=a.widen_limit)
     print(render(pack, a.md))

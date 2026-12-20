@@ -13,7 +13,7 @@
 <p align="center">
   <i>Not a vector store. Not a RAG pipeline.<br>
   Every conversation becomes a cataloged card — with an archive number, entities,<br>
-  evidence, and a pointer back to the original transcript. Plus a diary that keeps running when you don't.</i>
+  evidence, and a pointer back to the original transcript. Plus a diary pipeline you can schedule on a server.</i>
 </p>
 
 <p align="center">
@@ -45,13 +45,13 @@
 
 | | |
 |---|---|
-| **Memories** | 38,858 (33,171 live · 35,075 catalog cards · 3,622 result cards) — snapshot 2026-11-08 |
-| **Recall** | 4 channels fused **server-side in one call** (E/C/T/S) · 94% recall@10 on the demo card set, **74% on a real non-card corpus** (first-party) |
+| **Demo set** | 40 catalog cards · 16 eval questions — snapshot 2026-12-20 (reproduce with `make demo && make eval`) |
+| **Recall** | 4 channels fused **server-side in one call** (E/C/T/S) · 94% recall@10 on the demo card set; 38% → 74% with S on a real non-card corpus (first-party) |
 | **Trace** | archive no → card → `sid` → original transcript |
 | **Butler** | polish / dedupe / diary / gap-sweep — server-side, 7×24 |
 | **Diary** | one entry a day, written from real cards only — quiet days included |
 | **Stack** | PostgreSQL 16 · pgvector 1024d HNSW · FastAPI |
-| **Agent** | Hermes memory provider (14 tools) + REST API + Python SDK + MCP |
+| **Agent** | Hermes memory provider (11 tools) + 15-tool MCP server + REST API + Python SDK |
 
 ---
 
@@ -74,13 +74,13 @@ Long-running agents forget, or worse, remember badly. Five problems that show up
 ### 1. Memory with a shape
 
 ```
-[Result card] No: K·DIARY·2026-4964
-Title: Diary generation moved to the server
-Abstract: diary_daily.py + cron 04:30, runs without the laptop; self-test 10/10.
-Entities: /opt/.../diary_daily.py · T-0589
-Evidence: docs/DESIGN-steward.md · scripts/verify.sh
-Tags: DIARY ops
-Source: sid=1f1a5a70…
+[Result card] No: K·DEMO·2026-0001
+Title: Production nginx terminates TLS on 443
+Abstract: nginx terminates TLS on 443 and proxies to 127.0.0.1:8010. Demo row.
+Entities: 127.0.0.1
+Evidence: docs/CARD-SPEC.md · evals/demo_cards.jsonl
+Tags: OPS demo
+Source: sid=demo-0001
 ```
 
 Producing this structure costs **zero LLM tokens** — every field is extracted by rules:
@@ -135,7 +135,7 @@ The archive number is not decoration: it is how a human, or an agent, refers to 
 
 ### 7. Agent-native, model-agnostic
 
-Hermes memory provider (14 tools appear after one config line), REST API, Python SDK, MCP server.
+Hermes memory provider (11 tools) + 15-tool MCP server, REST API, Python SDK.
 Any OpenAI-compatible endpoint: swap `EMBED_MODEL` / `LLM_MODEL_LITE` / `LLM_MODEL_PRO` — no code changes.
 Changing the embedding model requires a full re-index; a self-retrieval gate (≥90% top-1) checks it.
 
@@ -167,13 +167,14 @@ Why put it on the server instead of in the client:
 
 Wiring it up:
 
-```bash
-# 04:30 daily — writes yesterday's entry from cards
+```cron
+# Example only — the diary job script is NOT shipped in this repo (see docs/DIARY-PIPELINE.md)
 30 4 * * * cd /opt/mnemosyne && set -a && . .env && set +a \
-  && ./venv/bin/python3 diary_daily.py >> /var/log/diary_daily.log 2>&1
+  && ./venv/bin/python3 your_diary_job.py >> $HOME/logs/diary.log 2>&1
 ```
 
-To turn it off: `MEMOS_DIARY=0` (job) or remove the cron line. Nothing else depends on it.
+The API endpoint `GET /api/v1/memory-os/diary` is included; the generation job is your own script following
+the contract in [docs/DIARY-PIPELINE.md](docs/DIARY-PIPELINE.md).
 
 ---
 
@@ -226,6 +227,16 @@ The diary is a scheduled job, not a manual chore — it keeps running while your
 
 ---
 
+## What's not included
+
+- **Diary generation / export / render jobs** (a daily diary script and related jobs) are application-specific
+  and not shipped here. The API contract and scheduling guide are in [docs/DIARY-PIPELINE.md](docs/DIARY-PIPELINE.md).
+- **No real user data or private corpora.** The demo corpus in `evals/` is synthetic.
+- **No bundled UI.** The repository is API + reference integrations; pages are examples only.
+- **No authentication / multi-tenant layer yet** (single-tenant `user_id=default`; see ROADMAP).
+
+---
+
 ## Quick Start
 
 > **Handing this repo to an AI agent?** Give it [`DEPLOY-FOR-AI.md`](DEPLOY-FOR-AI.md) — step-by-step commands,
@@ -238,8 +249,8 @@ Python 3.11+, 8 GB RAM, one OpenAI-compatible LLM + embedding endpoint.
 git clone https://github.com/gymaira1990-jpg/Mnemosyne-OS.git && cd Mnemosyne-OS
 
 # 1. Database (superuser once, for CREATE EXTENSION)
-sudo -S -p '' -u postgres createdb mnemosyne
-sudo -S -p '' -u postgres psql -d mnemosyne -f docs/schema.sql
+sudo -u postgres createdb mnemosyne
+sudo -u postgres psql -d mnemosyne -f docs/schema.sql
 
 # 2. Configure
 cp .env.template .env
@@ -259,9 +270,9 @@ curl -s http://127.0.0.1:8010/api/v1/memory-os/health
 **Two search paths — know which one you want:**
 
 - `POST /api/v1/memories/search` — searches your **raw memories** (vector + keyword). Works the moment you store something.
-- `POST /api/v1/memory-os/recall` — searches the **catalog cards** (`tome_cards`). A fresh install has no cards yet, so it returns `candidates: []` — that is expected, not a failure. Fill the cards with the jobs under `jobs/` (or just keep using `memories/search`).
+- `POST /api/v1/memory-os/recall` — searches the **catalog cards** (`tome_cards`). A fresh install has no cards yet, so it returns `candidates: []` — that is expected, not a failure. Build cards with `integrations/card-builder/` or load the demo set with `python3 scripts/seed_demo.py --cards evals/demo_cards.jsonl --user demo` (or keep using `memories/search`).
 
-**Hermes users** get the shorter path: `hermes config set memory.provider mnemosyne` — 14 tools appear after `/reset`.
+**Hermes users**: the provider lives in `integrations/hermes-provider/` (11 tools); the MCP bridge in `integrations/hermes-mcp/` exposes 15 tools. See [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
 **Something not working? Let the repo tell you what's missing:**
 
@@ -287,7 +298,7 @@ Full walkthrough (permissions, model backends, macOS/Windows, FAQ): [INSTALL.md]
 
 | Your situation | What to do |
 |---|---|
-| **Already running Hermes** | `hermes config set memory.provider mnemosyne` → 14 tools appear after `/reset`. Nothing else to wire. |
+| **Already running Hermes** | Install the provider from `integrations/hermes-provider/` (11 tools) or the MCP bridge from `integrations/hermes-mcp/` (15 tools). See [docs/INTEGRATION.md](docs/INTEGRATION.md). |
 | **Your own agent framework** | Call the REST API (`POST /api/v1/memory-os/recall`, `GET /api/v1/memory-os/trace/{no}`) or import the SDK: `from integrations.sdk import MnemosyneHermesMemory`. |
 | **Just want a searchable local store** | You only need 4 tables (`memories`, `entities`, `memory_entities`, `sessions`) and the `/memory-os/*` router. Skip the palace tree, TMT, wiki, skills — they are optional layers. |
 | **Want the full thing** | Everything in this repo: catalog cards + palace taxonomy + butler + diary. |
@@ -297,11 +308,11 @@ Full walkthrough (permissions, model backends, macOS/Windows, FAQ): [INSTALL.md]
 | What you want to change | Where | Watch out |
 |---|---|---|
 | Model / provider | `.env`: `EMBED_MODEL`, `LLM_MODEL_LITE`, `LLM_MODEL_PRO` | Changing the **embedding** model invalidates every vector — re-index everything, then run the self-retrieval gate |
-| Add a recall channel | `api/memory_os.py` (`_yourchannel`) + the weight table in `sandbox/mem9/recall.py` | Your channel **must return `id`** — returning archive numbers only caused one card to be counted twice and dropped recall from 90% to 70% |
-| Change the card format | `jobs/steward_polish.py` → `rebuild_card()` + the line regexes | Archive number, evidence and entity lines are a **contract** for trace; don't let a model rewrite them |
+| Add a recall channel | `api/memory_os.py` (`_multi_kw` / `_semantic`) + weight table in `core/ranking.py` | Your channel **must return `id`** — returning archive numbers only caused one card to be counted twice and dropped recall from 90% to 70% |
+| Change the card format | `integrations/card-builder/build_cards.py` + line regexes in `docs/CARD-SPEC.md` | Archive number, evidence and entity lines are a **contract** for trace; don't let a model rewrite them |
 | Add a butler job | new file in `jobs/`, plain Python + cron | Must be idempotent and carry a daily cap — this is the single biggest cost risk |
-| Replace the UI | `frontend/*.html` — one static file, `fetch("./data.json")`, no build step | Keep the JSON shape or change both sides |
-| Change the diary's voice | `diary_daily.py` → `SYSTEM` / `SYSTEM_QUIET` | Run `--selftest`; the "don't invent events" rule is load-bearing |
+| Replace the UI | No UI is bundled — build a static page that fetches `data.json` or `/api/v1/*` (see [docs/PAGES-AND-PORTS.md](docs/PAGES-AND-PORTS.md)) | Keep the JSON shape or change both sides |
+| Change the diary's voice | Your own diary job (not shipped) — see [docs/DIARY-PIPELINE.md](docs/DIARY-PIPELINE.md) | Keep the "don't invent events" rule; it is load-bearing |
 | Add auth / multi-tenant | Not built (single-tenant, `user_id=default`) — see ROADMAP | Don't fake it with a token check; the data model has no tenant column yet |
 
 ## Deploy shapes
@@ -337,30 +348,23 @@ because one weird JSON response should not halt a backfill.
 
 ## Measured
 
-One user, one modest cloud instance (4 vCPU), 7×24:
+Reproducible demo measurements (synthetic corpus; no private data needed):
 
 | Metric | Value |
 |---|---|
-| Memories | **38,858** (33,171 live) — snapshot: 2026-11-08 |
-| Catalog cards | **35,075** — 100% with archive no · result cards **3,622**, 100% vectored |
-| Vector coverage | **100%** of live memories (33,171 / 33,171) |
-| Average card length | 376 characters (from transcripts averaging ~33,000) |
-| Recall@10 — general set | **9/10 (90%)** |
-| Recall@10 — anti-overfit set | **9/10 (90%)** |
-| Recall latency | 100–400 ms (four channels, fused) |
-| Diary entries | every day, including days with no conversation |
+| Demo set | **40 catalog cards · 16 eval questions** — snapshot: 2026-12-20 |
+| Recall@10 — demo card set | **94%** (12 positive + 4 negative; `make demo && make eval-semantic`) |
+| Recall@10 — real non-card corpus | **38% → 74%** with semantic channel on (first-party measurement; harness in repo, labelled private corpus not published) |
+| Recall latency | 100–400 ms warm (four channels, fused) |
+| Card format | Archive number + entities + evidence line + `sid` pointer; zero-LLM rule extraction |
 
-> Numbers above are a **snapshot** (date in the table). For live values: `GET /api/v1/memory-os/stats?user_id=default`.
->
-> **Scope of "Catalog cards"**: only cards carrying a `K·…` archive number (result cards, i.e. `tome_cards` rows titled `[结果卡]`).
-> The `tome_cards` table also holds report / Q&A / import cards (34,073 rows in total). Comparing that raw count against this
-> number is an apples-to-oranges mistake, not a discrepancy — the SQL to recompute either figure is in `docs/VERIFICATION.md`.
+> **Scope of "Catalog cards"**: only cards carrying a `K·…` archive number (result cards).
+> `tome_cards` also holds report / Q&A / import cards — comparing raw table rows against this number is
+> an apples-to-oranges mistake, not a discrepancy. Verification SQL is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
-**The eval *harness* ships; the *labelled cases* don't** — `scripts/eval_recall.py` is in the repo, but the case
-labels point at the author's real memories, so they can't be published. The numbers above are **first-party
-measurements**, not second-party evidence you can reproduce. Verify it yourself: `make demo` then `make eval`
-(expected card within top 10); the criterion deliberately avoids the domain lexicon, so tuning against one set
-cannot fake the other.
+The eval *harness* ships (`scripts/eval_recall.py`, `evals/`), so the demo numbers above are reproducible
+with `make demo && make eval-semantic`. Real-corpus labels are first-party only (they point at private
+memories), which is why the demo corpus is the public, reproducible baseline.
 
 ---
 
@@ -411,68 +415,15 @@ We publish the regressions, not just the wins:
 
 ## Version History
 
-| Version | Date | Ships |
+| Version | Date | Highlights |
 |---|---|---|
-| [v9.1.3](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.3) | 2026-11-08 | **Docs-only**: corrected where S runs (server, not client) · replaced old "12 questions 92%/100%" with four measured groups (demo 94% / real corpus 38%→74%) · "recall only returns cards" no longer true since v9.1.2 · **Apache AGE frozen** (capability retired, history kept for reference) |
-| [v9.1.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.2) | 2026-11-08 | **Patch**: recall scoring rewritten — 62% → 74% on a real non-card corpus; plus 5 P0 from an external audit (temporal weight double-multiplied, conflict ghosts never cleared, eval `--strict` inverted, `/label` accepting forged archive numbers) |
-| [v9.1.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.1) | 2026-11-08 | **Milestone**: measurable (eval with negatives + discrimination), answerable (ask-on-uncertain → verdict write-back → new cases), pre-releasable (staging + deploy gates). 13 real defects found and fixed — incl. 89% of memories invisible to keyword/time channels |
-| [v9.0.28](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.28) | 2026-11-07 | Numeric conflict detector (`conflict_scan.py`) — samples first, adjudication rules later |
-| [v9.0.27](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.27) | 2026-11-07 | Topic-drift detection + automatic widening to earlier sessions when context is thin |
-| [v9.0.26](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.26) | 2026-11-07 | Three-stage sampling (`context_pack.py`): prior history → current session → output constraints, with a computed "context sufficient?" verdict |
-| [v9.0.25](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.25) | 2026-11-07 | `make eval-live` — human verdicts merge into the eval baseline (usage becomes training data) |
-| [v9.0.24](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.24) | 2026-11-07 | Human verdict write-back: labels reweight memories and become new eval cases (`labels_to_cases.py`) |
-| [v9.0.23](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.23) | 2026-11-07 | Ask instead of guessing: `confirm_margin` returns top candidates + a question when the match is ambiguous |
-| [v9.0.22](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.22) | 2026-11-07 | Abstention capability (off by default) — and the negative result proving a score threshold can't do it |
-| [v9.0.21](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.21) | 2026-11-07 | Recall scoped per user · semantic channel wired (measured: off by default, it scores worse) · `k` no longer ignored |
-| [v9.0.20](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.20) | 2026-11-07 | Agent identity cards — `GET /api/v1/agents` lists every agent's role/status/boundary plus memory count |
-| [v9.0.19](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.19) | 2026-11-07 | Scoped irreversible purge · sync LLM calls off the event loop · embedding cache namespaced |
-| [v9.0.18](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.18) | 2026-11-07 | Silent-failure fixes: search category filter, archive user scope, PG16 schema · CI now runs a real database |
-| [v9.0.17](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.17) | 2026-11-07 | Deploy fingerprint (`make prod-diff`) + number gate (`make numbers-check`) · README numbers corrected |
-| [v9.0.16](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.16) | 2026-11-04 | `make demo` now seeds 40 cards (old behaviour kept as `demo-basic`) |
-| [v9.0.15](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.15) | 2026-11-04 | Conflicts are flagged, not auto-invalidated · optional `constraints.txt` |
-| [v9.0.14](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.14) | 2026-11-04 | Front-page numbers are snapshots now · diary doc states its jobs are not in this repo |
-| [v9.0.13](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.13) | 2026-11-04 | Caught by CI: demo corpus de-identified + local privacy gate learns the internal-domain rule |
-| [v9.0.12](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.12) | 2026-11-04 | **Evidence in the repo**: 40 cards + 12 questions in `evals/`, two measured runs (92% / 100%), one command to reproduce |
-| [v9.0.11](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.11) | 2026-11-04 | **Card Spec v1** + spec checker + card-builder reference + `make eval` — the criteria ship with the repo |
-| [v9.0.10](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.10) | 2026-11-04 | External-review fixes: INSTALL no longer breaks on removed schemas · pluggable embedding backend · 12 version checkpoints · verifiable `backup.sh` |
-| [v9.0.9](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.9) | 2026-11-04 | AGENTS.md: pointer to DEPLOY-FOR-AI for deployment agents (docs only) |
-| [v9.0.8](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.8) | 2026-11-04 | Agent-first deployment: `DEPLOY-FOR-AI.md` + one-command `scripts/bootstrap.sh` |
-| [v9.0.7](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.7) | 2026-11-04 | `doctor` false-positive fixes (env-key comparison, self-port detection) |
-| [v9.0.6](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.6) | 2026-11-04 | Onboarding: `scripts/doctor.py` deployment self-check + `scripts/seed_demo.py` demo data |
-| [v9.0.5](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.5) | 2026-11-04 | Open-source usability: .env now actually loads, schema.sql rebuilt (23 tables / 51 indexes), AGE requirement removed |
-| [v9.0.4](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.4) | 2026-11-04 | Dependency batch upgrade (fastapi 0.162 / pydantic 2.14) + consistency gate C8 |
-| [v9.0.3](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.3) | 2026-11-04 | Private-deployment docs: passkey login wall, diary pipeline, ports & pages, secrets |
-| [v9.0.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.2) | 2026-11-03 | Doc consistency gate (`make consistency`) + stale-doc fixes |
-| [v9.0.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.1) | 2026-11-03 | Docs revision: usage & remix guide, diary walkthrough with annotated UI, deploy shapes, issue templates |
-| [v9.0.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.0) | 2026-11-03 | Memory OS：著录卡 · 四通道召回 · 服务端管家 |
-| [v8.1.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v8.1.0) | 2026-10-26 | Added · Fixed · Docs |
-| [v8.0.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v8.0.1) | 2026-10-26 | 🧩 Hermes client toolkit: **outcome cards** (per-turn 问/做/证据/`msg_range`, zero-LLM) + `route-search` router (cards → state.db FTS fallback) + 12 contract tests; ♻️ provider drift回流 (+207/−25: self-echo filter · fragment down-weight · session-end backgrounding · upsert · soft-delete mirror) |
-| [v8.0.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v8.0.0) | 2026-09-25 | 🏛️ Memory OS 8.0（写得对·收得回·找得准·弄得清）: layered write (L0/L1) + idempotency keys per layer · GC batch restore with CASCADE child snapshots · `prod_smoke.py` fixed as P4 gate (6 assertions + auto cleanup) · 7-stage release state machine (`publish` as sole entry) |
-| [v7.8.4](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.8.4) | 2026-09-24 | 🩹 Fix: archive quality — final report & user messages kept whole (no more 2000-char chop), tool-call evidence signatures, short sessions no longer dropped; ➕ report cards (`category=worklog`) + 23 contract tests |
-| [v7.8.3](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.8.3) | 2026-09-12 | 🔧 Fix: MNEMOSYNE_PORT / MNEMOSYNE_HOST env vars now effective (server entry no longer hardcodes 127.0.0.1:8010) + docs |
-| [v7.8.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.8.2) | 2026-09-12 | 🩹 Fix: MCP bridge contract (feedback/delete/restore 422 → query params) + capabilities self-description + bridge contract tests |
-| [v7.8.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.8.1) | 2026-08-24 | 🩹 Fix: write-time tokenization (no 24h BM25 blindness), MCP 2.0 adapter, prod↔repo sync |
-| [v7.8.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.8.0) | 2026-08-18 | 🧹 Slim + AGE removal: cut 8 dead assets (memory_chunks/pointer/conversation_messages/halls/tools/projects/response/tome_links), real BM25, dedup fix |
-| [v7.7.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.7.0) | 2026-08-18 | 🚀 Injection Scheduler: procedural skill wing (skill_assets) + /injection/plan + embedding optimization (7.7x faster) |
-| [v7.6.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.6.2) | 2026-08-15 | 🛡 project_id type contract fix + knowledge never frozen (cool floor) |
-| [v7.2.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.2.0) | 2026-08-09 | 🧠 Bjork S/R dual strength + prod tuning (pg_stat_statements/workers/perf alerts) |
-| [v7.1.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.1.0) | 2026-08-09 | 🗄️ Drawerized memory: temp×time dual-track + forget candidates + update endpoint + drawers API |
-| [v7.0.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v7.0.0) | 2026-08-06 | 🏰 Magic Memory Palace: taxonomy + archive-no + tome cards + 3-channel summon + fact extraction + retention tiers |
-| [v6.4.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v6.4.0) | 2026-08-05 | Fact extraction: dialogue → personal facts (preference/knowledge) |
-| [v6.3.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v6.3.0) | 2026-08-05 | Cognitive write signals: importance-boosted initial heat · protected decay |
-| [v6.2.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v6.2.0) | 2026-08-05 | Cognitive heat engine: hit-heating · differential decay · distill heat |
-| [v6.0.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v6.0.1) | 2026-08-02 | Production perf: uvicorn workers=2 · recall resilience |
-| [v6.0.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v6.0.0) | 2026-08-02 | Concept model refactor · TMT pipeline fix · reflector 400x |
-| [v5.5.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v5.5.2) | 2026-07-29 | NULL embedding search fix |
-| [v5.5.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v5.5.1) | 2026-07-23 | TMT distillation fix · JSON parsing hardening |
-| [v5.5.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v5.5.0) | 2026-07-23 | Temporal validity · 39 tests |
-| [v5.4.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v5.4.0) | 2026-07-23 | Hall gate audit · suggestion API · pytest 18 cases |
-| [v5.3.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v5.3.1) | 2026-07-16 | Time-ordered search · dual-axis retrieval · `sort=created_at` |
-| [v5.3.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v5.3.0) | 2026-07-06 | Repo governance · 10-hook Provider · 15-tool MCP |
-| v5.2.3 | 2026-07-06 | Downtime alerts · MCP reconnect · L3 distillation |
-| v5.2.2 | 2026-06-27 | Full Doubao migration · zero local-model |
-| v5.2.1 | 2026-06-27 | Model-agnostic config · env-var backend |
-| v5.0.0 | 2026-06-24 | First 7×24 deployment |
+| [v9.1.3](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.3) | 2026-11-08 | Docs alignment: where S runs, reproducible eval numbers, graph layer frozen |
+| [v9.1.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.2) | 2026-11-08 | Recall scoring fixes: real non-card corpus 62% → 74% |
+| [v9.1.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.1) | 2026-11-08 | Milestone: measurable · answerable · pre-releasable |
+| [v9.0.28](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.28) | 2026-11-07 | Numeric conflict detector (samples first, rules later) |
+| [v9.0.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.0) | 2026-11-03 | Memory OS: catalog cards · four-channel recall · server-side maintenance |
+
+Older releases → [GitHub Releases](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases)
 
 [Full changelog →](CHANGELOG.md)
 

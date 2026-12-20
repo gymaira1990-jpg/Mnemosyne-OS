@@ -41,17 +41,21 @@ DB = os.getenv("MEMOS_DB", "mnemosyne")
 
 
 def db_run(sql: str):
-    """在「能 ssh gz 的控制机」与「GZ 本机」两种位置都能查库。
+    """Query PostgreSQL for smoke assertions.
 
-    MEMOS_DB_LOCAL=1 → 本机 sudo -u postgres（部署脚本在 GZ 上执行冒烟时用）。
-    否则维持旧行为 ssh gz（Windows 控制面用）。
+    MEMOS_DB_LOCAL=1 → local `sudo -u postgres psql -d <DB>` (run on the DB host).
+    Otherwise use MEMOS_DB_HOST as an ssh target when set.
     """
     if os.getenv("MEMOS_DB_LOCAL") == "1":
         return subprocess.run(
             ["sudo", "-n", "-u", "postgres", "psql", "-d", DB, "-tAc", sql],
             capture_output=True, text=True, timeout=60)
+    host = os.getenv("MEMOS_DB_HOST")
+    if not host:
+        return subprocess.CompletedProcess(args="db", returncode=2, stdout="",
+                                           stderr="set MEMOS_DB_LOCAL=1 (on DB host) or MEMOS_DB_HOST=<ssh target>")
     return subprocess.run(
-        ["ssh", "gz", f'sudo -u postgres psql -d {DB} -tAc "{sql}"'],
+        ["ssh", host, f'sudo -u postgres psql -d {DB} -tAc "{sql}"'],
         capture_output=True, text=True, timeout=60)
 
 
@@ -140,11 +144,9 @@ def main() -> int:
                 if l.strip() and not any(k in l for k in ("perl", "LANG", "LC_", "supported", "Falling"))]
         layers = [r.split("|")[-1] for r in rows]
         print(f"    落库 layer: {rows}")
-        # 🔴 ssh 失败 ≠ 数据错。2026-11-08 实测：在 gz 上跑本脚本时它是「自己 ssh 自己」，
-        # 拿不到输出 → 原本会报 ❌，看着像分层没接线，实际是环境用错。
-        # 判据分三档：能核验且对 = ✅；能核验但不对 = ❌；核验不了 = ⚠️（不算通过也不算失败）。
+        # 说明：ssh 失败 ≠ 数据错。判据分三档：能核验且对 = ✅；能核验但不对 = ❌；核验不了 = ⚠️（不算通过也不算失败）。
         if p.returncode != 0 or not rows:
-            print(f"    ⚠️ 无法核验（ssh 返回 {p.returncode}；本脚本须在能 ssh gz 的机器上跑）")
+            print(f"    ⚠️ 无法核验（db 返回 {p.returncode}；本脚本须在 DB 主机本机或设 MEMOS_DB_HOST 时跑）")
             checks.append(("S5 落库 layer 标记（无法核验）", None))
         else:
             checks.append(("S5 落库 layer 标记 = L0/L0/L1", len(layers) == 3 and

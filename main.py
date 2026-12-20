@@ -167,7 +167,7 @@ import api.injection as injection_module
 from api.injection import router as injection_router
 app.include_router(injection_router)
 
-# 2026-11-07 多 Agent 身份卡（T-0678 第 1 步）：只读，卡片存在 users.metadata
+# 2026-11-07 多 Agent 身份卡：只读，卡片存在 users.metadata
 try:
     import api.agents as agents_module
     from api.agents import router as agents_router
@@ -671,7 +671,7 @@ class MemoryCreate(BaseModel):
     content: str
     # vec_text: 只用于算向量的文本（题名+标签+首句）。content 仍是全文（给阅读/BM25 用）。
     # 为什么加它：整条 315 字 content 一起 embedding 会把语义平均掉，
-    # 实测「小本本 UI 怎么定的」这类口语整句查不到，而概念词能查到 —— 稀释，不是模型弱。
+    # 实测「日记 UI 怎么定的」这类口语整句查不到，而概念词能查到 —— 稀释，不是模型弱。
     vec_text: Optional[str] = None
     category: str = "knowledge"
     metadata: dict = {}
@@ -761,8 +761,8 @@ async def create_memory(mem: MemoryCreate):
     # v6.0: 分类归一化 + user_id 收敛单用户
     cat = normalize_category(mem.category)
     # v7.6: 收敛列表移除 mnemosyne-agent/website-agent → 全分身记忆隔离(分区防污染)
-    #       content-agent/catnest-agent 本就独立; g-cat/noah/system/test/audit 仍收敛
-    uid = "default" if mem.user_id in ("g-cat", "noah", "system", "test", "audit") else (mem.user_id or "default")
+    #       content-agent/catnest-agent 本就独立; 少数历史账号仍收敛
+    uid = "default" if mem.user_id in ("system", "test", "audit") else (mem.user_id or "default")
     # v6.3: 认知写入信号 — 初始热度按内容重要性加分 (抽屉级联温度设计, 纯正则不调LLM)
     heat_init = compute_write_heat(mem.content, cat)
     # v8.0.1: 幂等键**分层化** —— L0 日志层不能套内容指纹（会误杀合法重复）
@@ -894,7 +894,7 @@ async def search_memories(req: MemorySearch):
     """
     
     async def heat_hits(conn, ids, delta: float = 0.05) -> None:
-        """v6.2 认知热度: 搜索命中 → access_count+1 + heat 加权 (noah 双权重频次分量)"""
+        """v6.2 认知热度: 搜索命中 → access_count+1 + heat 加权（双权重频次分量）"""
         ids = [int(i) for i in ids]
         if not ids:
             return
@@ -1507,7 +1507,7 @@ async def evolve_belief(belief_id: int, user_id: str, new_confidence: float = No
 async def reflect(user_id: str, mode: str = "light"):
     async with pool.acquire() as conn:
         # 0. 用户活跃感知 (v7.2 遗忘节流): 最近7天有写入/访问 = 活跃
-        #    主人不在场时暂停衰减 — 记忆陪主人等, 不独自变冷 (用户红线: 旅游回来全变冷)
+        #    用户不在场时暂停衰减 — 记忆不独自变冷（避免回来时全部过期）
         last_active = await conn.fetchval("""
             SELECT GREATEST(MAX(created_at), MAX(last_accessed)) FROM memories
             WHERE user_id = $1 AND is_deleted = FALSE
@@ -1537,7 +1537,7 @@ async def reflect(user_id: str, mode: str = "light"):
                   AND last_accessed > NOW() - INTERVAL '7 days'
             """, user_id)
         else:
-            # 主人不在: 不衰减, 打暂停标记 (透明, 恢复时清除)
+            # 用户不在: 不衰减, 打暂停标记 (透明, 恢复时清除)
             await conn.execute("""
                 UPDATE memories SET metadata = COALESCE(metadata,'{}'::jsonb) ||
                   ('{"paused_absence":true,"paused_days":' || $2::text || '}')::jsonb
@@ -1551,7 +1551,7 @@ async def reflect(user_id: str, mode: str = "light"):
                 WHERE user_id = $1 AND is_deleted = FALSE
                   AND metadata ? 'paused_absence'
             """, user_id)
-        # 矛盾记忆加速衰减 (始终运行 — 矛盾是数据质量问题, 不因主人不在而保留)
+        # 矛盾记忆加速衰减 (始终运行 — 矛盾是数据质量问题, 不因用户不在而保留)
         await conn.execute("""
             UPDATE memories SET heat_score = GREATEST(0.0, heat_score - 0.1)
             WHERE user_id = $1 AND is_deleted = FALSE AND invalid_at IS NOT NULL
@@ -1605,7 +1605,7 @@ async def reflect(user_id: str, mode: str = "light"):
                   AND retrieval_strength > 1.05
             """, user_id)
         else:
-            # 主人不在: 仅保留「近期访问重置」, 不做时间衰减; 清除暂停标记由回归时处理
+            # 用户不在: 仅保留「近期访问重置」, 不做时间衰减; 清除暂停标记由回归时处理
             await conn.execute("""
                 UPDATE memories SET retrieval_strength = GREATEST(retrieval_strength, storage_strength)
                 WHERE user_id = $1 AND is_deleted = FALSE
@@ -1983,7 +1983,7 @@ async def palace_pin(memory_id: int, retention: str = "permanent"):
 async def graph_search(query: str, user_id: str, max_hops: int = 2):
     """实体关联记忆检索（**能力冻结，不再迭代**）。
 
-    2026-11-08 主人定调：AGE / 图数据库能力在功能上放弃。
+    2026-11-08 设计决定：AGE / 图数据库能力在功能上放弃。
     本端点不依赖任何图库 —— 走的是 entities（向量找锚定实体）+ memory_entities（实体→记忆）
     两张普通表。`max_hops` 是 AGE 时代的多跳参数，v7.8 图切除后已无作用，保留只为不破坏老调用方。
     """

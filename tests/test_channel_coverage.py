@@ -103,6 +103,8 @@ def test_keyword_channel_still_prefers_cards_on_tie(seeded):
         "C 通道不许再按命中**个数**截窗口：泛词卡片会把稀有锚点的真答案挤出去"
     assert "~*" in code, "C 通道必须用一次正则粗筛（N 次 ILIKE 在中文语料上是 N 次全表扫描）"
     assert "hit_kws" in code, "C 通道必须把命中了哪几个词带回去，交给 IDF 打分"
+    assert "array_agg(t.kw" not in code, \
+        "hit_kws 不许回到 SQL 里对每个候选逐词 ILIKE（5000×N 重复扫 content/TOAST ≈1.8s；应在 Python 一次算）"
     assert "AND m.content LIKE '[结果卡]%'" not in code, \
         "C 通道不许再有『只认结果卡』的硬过滤"
     assert "base *= 0.75" not in src, \

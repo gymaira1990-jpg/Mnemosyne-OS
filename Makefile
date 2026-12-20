@@ -1,18 +1,14 @@
 # mnemosyne-dev 的 canonical 入口。
 #
-# .venv 里**有** pytest（2026-11-03 实测 294 用例全绿，6.5s）——
-# 曾经这里写着「运行时 venv 没有 pytest / 241 个用例跑不起来」，是过时注释，
-# 害我以为只能用弱门禁。教训：注释里的数字和事实也要被检查（见 consistency 目标）。
-#
-# make test      = 单元测试（pytest 全量）+ 文档一致性
-# make verify    = 语法 → 服务状态 → 端点实测（需要能连生产）
+# make test      = 单元测试（pytest 全量）+ 文档一致性 + 规范自检
+# make verify    = 语法 + 本机服务健康检查（不需要 ssh；BASE_URL 可覆盖）
 
 PY ?= python3
 BASE ?= http://127.0.0.1:8010
 K ?= 10
 LABEL_USER ?= demo
 
-.PHONY: verify lint test clean backup card-check demo eval eval-semantic eval-live eval-selftest staging deploy-prod smoke
+.PHONY: verify lint test clean backup card-check demo eval eval-semantic eval-live eval-selftest smoke bootstrap doctor consistency numbers-check release-check docs-audit smoke-install
 
 ## card-check: 著录卡规范校验（Card Spec v1，内置正反例自检）
 card-check:
@@ -48,23 +44,15 @@ eval-live:
 eval-selftest:
 	$(PY) scripts/eval_recall.py --selftest
 
-## staging: 部署到预发布并冒烟（任何上线前必须走这一步，见 docs/STAGING.md）
-staging:
-	bash scripts/deploy_staging.sh
-
-## deploy-prod: 生产部署（唯一入口；要求该提交已在预发布验过）
-deploy-prod:
-	bash scripts/deploy_prod.sh
-
-## smoke: 生产冒烟（库=生产库）
+## smoke: 写入/幂等/分层/清场 冒烟（需服务与数据库；DB 主机本机设 MEMOS_DB_LOCAL=1）
 smoke:
-	python3 scripts/prod_smoke.py $(BASE)
+	$(PY) scripts/prod_smoke.py $(BASE)
 
 ## backup: 一次可验证的数据库备份（dump → pg_restore 校验 → 记 sha256 → 保留 KEEP 份）
 backup:
 	bash scripts/backup.sh
 
-## verify: 语法 + 服务状态 + 端点实测（需要能 ssh gz）
+## verify: 语法 + 本机服务健康检查（不需要 ssh；BASE_URL 可覆盖）
 verify:
 	bash scripts/verify.sh
 
@@ -108,18 +96,22 @@ clean:
 	@find . -name '__pycache__' -type d -not -path '*/node_modules/*' -exec rm -rf {} + 2>/dev/null || true
 	@echo cleaned
 
-## prod-diff: 仓库 ↔ 生产 内容级对拍（部署指纹；只比 deploy 清单里的运行面）
-prod-diff:
-	$(PY) scripts/prod_diff.py
-
-## numbers-check: README 双语数据数字自洽 + 快照未过期 + 口径已写（默认阈值 90 天）
+## numbers-check: README 双语基准数字自洽 + 口径已写（默认阈值 90 天）
 numbers-check:
 	$(PY) scripts/release_checks.py numbers-consistency
 
-## release-check: 版本三件套是否齐全（VERSION ↔ tag ↔ Release ↔ 已推送）+ 数据数字自洽
+## release-check: 版本三件套是否齐全（VERSION ↔ tag ↔ Release ↔ 已推送）+ 基准数字自洽
 release-check:
 	$(PY) scripts/release.py verify
 	$(PY) scripts/release_checks.py numbers-consistency
+
+## docs-audit: 公开文档体检（相对链接 / 引用文件存在 / 内部词黑名单 / 重复标题 / 双语口径）
+docs-audit:
+	$(PY) scripts/docs_audit.py
+
+## smoke-install: 干净安装冒烟（空库 + 离线 embedding stub + 40 演示卡 + recall 端点）
+smoke-install:
+	bash scripts/smoke_install.sh
 
 ## release: 一条命令发版（建 tag → 推 tag → 建 Release → 复验）
 release:

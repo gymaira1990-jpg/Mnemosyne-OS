@@ -36,7 +36,7 @@ _DEFAULT_USER_ID = "default"
 _API_TIMEOUT = 15.0
 # recall 含 服务端 LLM 蒸馏(实测 13s+)，单独放宽超时，防偶发超时被误判为空结果
 _RECALL_TIMEOUT = 60.0
-# ── 自回声过滤 (2026-10-07, T-0327①) ──────────────────────────────
+# ── 自回声过滤 (2026-10-07,) ──────────────────────────────
 # 实测: 本会话自己的发言会被 sync_turn 存成 L2/session 条, 下一轮又被 prefetch
 #      语义检索捞回来注入 prompt ⇒ **自己的话当"记忆"回灌**: 每轮成本上升 +
 #      模型可能把自己的输出当外部事实 (实测本会话 28788/28789 两条已出现在注入块里)。
@@ -95,7 +95,7 @@ def _is_self_echo(mem, session_id: str = "", *, now=None) -> bool:
     return False
 
 
-# ── 碎片降权 (2026-10-13, T-0327②) ────────────────────────────────
+# ── 碎片降权 (2026-10-13,) ────────────────────────────────
 # 实测: 库内 session+worklog 占 ~21.6%, 而 prefetch 每轮只取 top-N ⇒ 与真知识条目
 #       争注入位。① 只滤「本会话 / 近 2h」, **存量旧碎片仍在**。
 # 修法: **降权不删**（历史价值仍在，只是不该压过知识条）—— 排序时 session/worklog ×0.5。
@@ -104,7 +104,7 @@ _FRAGMENT_WEIGHT = {"session": 0.5, "worklog": 0.5}
 
 
 def _rank_by_category(memories: list) -> list:
-    """按类别降权后重排（T-0327②）。碎片 ×0.5，其余权重 1.0；非 dict 项排后。"""
+    """按类别降权后重排。碎片 ×0.5，其余权重 1.0；非 dict 项排后。"""
     def _key(item):
         i, m = item
         heat, cat = 0.0, ""
@@ -116,7 +116,7 @@ def _rank_by_category(memories: list) -> list:
             cat = str(m.get("category", "") or "").lower()
         return (-(heat * _FRAGMENT_WEIGHT.get(cat, 1.0)), i)
     return [m for _, m in sorted(enumerate(memories), key=_key)]
-# ── 会话边界收尾 (2026-09-28, T-0221) ─────────────────────────────
+# ── 会话边界收尾 (2026-09-28,) ─────────────────────────────
 # 实测: /new 会先 await session.close → agent.close → shutdown_memory_provider
 #      → on_session_end，所以这里同步跑多久，用户就等多久「新会话出现」。
 # 两处调用都是 LLM 型慢活: L2 蒸馏实测 6.1s; palace/extract 每片约 7s
@@ -126,7 +126,7 @@ def _rank_by_category(memories: list) -> list:
 _SESSION_END_SYNC_JOIN = 1.0        # 写队列是 sqlite 持久化的, 会话边界不必等它排空
 _PALACE_EXTRACT_BATCH = 5           # 每片约 7s; 30 在客户端超时内跑不完
 _PALACE_EXTRACT_TIMEOUT = 90.0      # 后台执行, 不再受 _API_TIMEOUT(15s) 拖累
-# ⚠️ 2026-09-28 (T-0223): 事实提取**默认不再在会话边界跑**（改成 True 可恢复旧行为）。
+# ⚠️ 2026-09-28: 事实提取**默认不再在会话边界跑**（改成 True 可恢复旧行为）。
 #    理由（取证）: the server 侧每天 02:00 已有 `tmt/factextract.py --batch 60`，而本调用走的是
 #    **同一候选集合同一套逻辑** —— palace.extract_facts_pipeline() 内部直接 `from tmt import
 #    factextract` 复用 find_candidates(metadata->>'fact_extracted' IS NULL, category in
@@ -460,7 +460,7 @@ class _MnemosyneClient:
         return self._call("POST", "/memories", json=payload)
 
     def delete_memory(self, memory_id) -> dict:
-        """软删一条记忆（T-0327③ 镜像 upsert 用）。写操作 ⇒ retry=False，防重复删。"""
+        """软删一条记忆（ 镜像 upsert 用）。写操作 ⇒ retry=False，防重复删。"""
         return self._call("DELETE", f"/memories/{memory_id}",
                           params={"user_id": self._user_id}, retry=False)
 
@@ -607,7 +607,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
                 # 跳过测试/无意义记忆
                 if "测试" in content[:20] or heat < 0.1:
                     continue
-                # 自回声过滤 (T-0327①): 热点兜底同样不许回灌本会话/近期碎片
+                # 自回声过滤: 热点兜底同样不许回灌本会话/近期碎片
                 if _is_self_echo(m, self._session_id):
                     continue
                 # ── 时间衰减 ──
@@ -697,7 +697,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
         
         读优化 v1.1: 第一轮无 prefetch 时，用热点记忆填充。"""
         if self._prefetch_thread and self._prefetch_thread.is_alive():
-            # 2026-09-28 (T-0221): 3.0s → 1.5s。这行在**每次发言的回合开始**上，
+            # 2026-09-28: 3.0s → 1.5s。这行在**每次发言的回合开始**上，
             # 预取没赶上就用下面「热点记忆」兜底（原本就这么设计），不该让用户等 3 秒。
             self._prefetch_thread.join(timeout=1.5)
         with self._prefetch_lock:
@@ -725,17 +725,17 @@ class MnemosyneMemoryProvider(MemoryProvider):
         def _run():
             try:
                 client = _MnemosyneClient(self._endpoint, self._user_id)
-                # T-0327②: 多取候选(15) 留降权余量, 注入时仍截前 8 ⇒ 总召回量不减
+                #: 多取候选(15) 留降权余量, 注入时仍截前 8 ⇒ 总召回量不减
                 memories = client.search_memories(query, limit=15)
                 if not memories:
                     memories = client.recall_simple(query)
-                # 自回声过滤 (T-0327①): 剔掉本会话产生 / 近 2h 会话碎片
+                # 自回声过滤: 剔掉本会话产生 / 近 2h 会话碎片
                 if memories:
                     _n0 = len(memories)
                     memories = [m for m in memories if not _is_self_echo(m, self._session_id)]
                     if len(memories) != _n0:
                         logger.debug("prefetch: 过滤自回声/近期碎片 %d 条", _n0 - len(memories))
-                    # T-0327②: 会话/日志碎片降权重排(只改注入顺序, 不改库/不删)
+                    #: 会话/日志碎片降权重排(只改注入顺序, 不改库/不删)
                     memories = _rank_by_category(memories)
 
                 # 复杂查询（>15字）追加辨证搜索
@@ -898,7 +898,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
         if self._turn_count == 0:
             return
 
-        # ⚠️ 2026-09-28 (T-0221): 这里**绝不允许**同步等待。
+        # ⚠️ 2026-09-28: 这里**绝不允许**同步等待。
         # /new 的链路是 `await session.close` → agent.close() → shutdown_memory_provider
         # → on_session_end，所以本方法跑多久，用户就干等多久「新会话出现」。
         # 旧实现同步跑 join(10s) + L2 蒸馏(实测 6.1s) + palace/extract(15s 超时) ⇒
@@ -929,7 +929,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
             logger.warning("Mnemosyne session consolidation failed: %s", e)
 
         # ③ 资料室事实提取 (v7.0): 本会话新写入的 session 碎片 → facts → 建档
-        #    ⚠️ 2026-09-28 (T-0223): 默认关闭 —— the server 每天 02:00 的 `tmt/factextract.py --batch 60`
+        #    ⚠️ 2026-09-28: 默认关闭 —— the server 每天 02:00 的 `tmt/factextract.py --batch 60`
         #    走的是同一候选集合、同一套逻辑（palace.extract_facts_pipeline 直接复用 tmt.factextract
         #    的 find_candidates），会话边界再跑一次属重复劳动；开关见文件头 _SESSION_END_FACT_EXTRACT。
         if _SESSION_END_FACT_EXTRACT:
@@ -946,7 +946,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
                         metadata: Optional[Dict[str, Any]] = None) -> None:
         """镜像内置 memory 工具写入到 Mnemosyne。
 
-        v7.3 (T-0327③): 由「每次 add 无条件写新条」改为 **upsert** ——
+        v7.3: 由「每次 add 无条件写新条」改为 **upsert** ——
         旧实现无关联键 ⇒ 同一条目改 N 次就堆 N+1 条镜像，召回可能捞到旧版。
         关联键来自上游 metadata["previous_content"]（被替换/删除的旧条目全文，由
         memory_manager.notify_memory_tool_write **只在写入真正落库时**提供）:
@@ -1041,7 +1041,7 @@ class MnemosyneMemoryProvider(MemoryProvider):
             return tool_error(str(e))
 
     def shutdown(self) -> None:
-        # 2026-09-28 (T-0221): 只做短等 —— 写队列是 sqlite 持久化的，会话收尾任务
+        # 2026-09-28: 只做短等 —— 写队列是 sqlite 持久化的，会话收尾任务
         # 已在后台跑（_run_session_end_job），关停路径不该再把用户/网关卡住。
         for t in (self._sync_thread, self._prefetch_thread):
             if t and t.is_alive():

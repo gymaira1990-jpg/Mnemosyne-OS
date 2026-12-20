@@ -164,7 +164,7 @@ SAMPLE = {
         {"role": "user", "content": "帮我把导出脚本的编码问题修一下，中文全乱码"},
         {"role": "assistant", "content": "已修好。根因是 open() 没写 encoding，在中文 Windows 上按 GBK 解码。"
                                         "改成 encoding='utf-8' 后导出正常，回归了三份样本。证据：scripts/export.py。"
-                                        "提交 64624c6，台账 T-0642。"},
+                                        "提交 64624c6，台账 ISSUE-642。"},
         {"role": "user", "content": "好，那顺带说下明天做什么"},
         {"role": "assistant", "content": "明天先补文档。"},
     ],

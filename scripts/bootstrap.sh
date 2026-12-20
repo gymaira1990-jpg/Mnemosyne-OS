@@ -17,7 +17,7 @@ CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1
 
 PY=${PY:-python3}
-NEED_TABLES=23
+NEED_TABLES=24
 FAILED=0
 
 say()  { printf '\n── [%d/6] %s\n' "$1" "$2"; }

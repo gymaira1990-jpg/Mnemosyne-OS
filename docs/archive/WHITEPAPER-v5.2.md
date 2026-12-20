@@ -11,16 +11,16 @@
 
 | 模块 | 状态 | 说明 |
 |------|:---:|------|
-| PostgreSQL + pgvector + AGE | ✅ 运行中 | GZ 7×24，1024d 向量 |
+| PostgreSQL + pgvector + AGE | ✅ 运行中 | Production 7×24，1024d 向量 |
 | TMT 5级记忆蒸馏 | ✅ 运行中 | L1碎片→L2会话→L3日报→L4周报→L5画像 |
 | 三馆闭环 | ✅ 运行中 | 研究馆→工程馆→档案馆 |
 | RAG 智能切块 | ✅ 运行中 | 330条记忆→765块 |
 | AGE 知识图谱 | ✅ 运行中 | Cypher 图查询 |
-| 端云增量同步 | ✅ 运行中 | WSL↔GZ，每10min推送 |
+| 端云增量同步 | ✅ 运行中 | local ↔ production，每10min推送 |
 | 会话自动归档 | ✅ 运行中 | Hermes对话→宫殿，每30min |
 | 项目记忆绑定 | ✅ 运行中 | 9项目注册，关键词自动标签 |
 | 豆包+DeepSeek驱动 | ✅ 运行中 | 可换模型，环境变量切换 |
-| Qwen3 Reranker | ✅ 运行中 | GZ:11436 本地精排 |
+| Qwen3 Reranker | ✅ 运行中 | host:11436 本地精排 |
 | Docker部署 | 📝 规划中 | |
 | 集群/分片 | 📝 远期 | |
 | Redis缓存 | 📝 远期 | |
@@ -66,7 +66,7 @@ Apache AGE Cypher 图引擎。记忆中的实体（项目名、技术名、人�
 
 ### 2.5 端云同步
 
-WSL 笔记本离线时，记忆自动缓存到本地 SQLite。恢复连接后每 10 分钟静默推回 GZ 云端。GZ 是唯一真相源，WSL 只是离线缓冲。
+Local laptop offline，记忆自动缓存到本地 SQLite。恢复连接后每 10 分钟静默push back to the production server。PostgreSQL is the source of truth，local SQLite is an offline buffer。
 
 ---
 
@@ -78,9 +78,9 @@ WSL 笔记本离线时，记忆自动缓存到本地 SQLite。恢复连接后每
 | 图谱 | Apache AGE 1.6.0 | Cypher 图查询 |
 | 向量化 | 豆包 Embedding-Vision | 1024d，可换 |
 | LLM | 豆包 Seed-2.0 + DeepSeek V4 | 分级调度 |
-| Reranker | Qwen3-Embed 0.6B | GZ:11436 本地 |
+| Reranker | Qwen3-Embed 0.6B | host:11436 本地 |
 | 框架 | FastAPI + asyncpg | Python |
-| 部署 | GZ 腾讯云 7×24 | systemd |
+| 部署 | cloud host 7×24 | systemd |
 
 ---
 
@@ -130,13 +130,13 @@ Hermes Agent: `skill_view("mnemosyne-os-usage")`
 
 ## 6. 部署
 
-当前运行在 GZ 腾讯云 (Ubuntu 24.04, PostgreSQL 16)，systemd 常驻，7×24。
+当前运行在 cloud host (Ubuntu 24.04, PostgreSQL 16)，systemd 常驻，7×24。
 
 ```bash
-# GZ 启动
+# production start
 sudo systemctl start mnemosyne
 
-# WSL 同步 (cron自动)
+# local sync (cron自动)
 python3 sync/memory_gateway.py push
 
 # 会话归档 (cron自动)

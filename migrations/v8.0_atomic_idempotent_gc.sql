@@ -3,7 +3,7 @@
 --   写入原子性配套 / 幂等键唯一索引 / 记忆回收(GC)配套
 --
 -- 日期    : 2026-09-25
--- 提案    : P-20260925-01  (openspec/changes/2026-09-25-v8-memory-os/proposal.md)
+-- 提案    : v8 memory filesystem / atomic idempotent GC
 -- ADR     : docs/adr/0002-文件系统机制取舍与触发器.md
 -- 幂等性  : 全部 IF NOT EXISTS / 条件判断 —— 可重复执行, 不报错
 -- 回滚    : 见文件末尾「回滚段」
