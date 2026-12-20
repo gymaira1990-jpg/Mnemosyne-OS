@@ -1,7 +1,7 @@
 # docs/ 索引
 
 > 先看这几份就够了。带「历史」标记的是归档，保留是为了可追溯，不必从头读。
-> **Last verified against v9.1.3: 2026-12-20**（活跃文档经链接/引用文件/内部词自动体检：`python3 scripts/docs_audit.py`）。
+> **Last verified against v9.1.4: 2026-12-20**（活跃文档经链接/引用文件/内部词自动体检：`python3 scripts/docs_audit.py`）。
 
 ## 现在有效
 

@@ -12,7 +12,7 @@
 #   4. calls /api/v1/echo and /api/v1/memory-os/recall and checks candidates are returned
 #
 # Usage:
-#   PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=mnemosyne_smoke \
+#   PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=<your-password> PGDATABASE=mnemosyne_smoke \
 #     bash scripts/smoke_install.sh
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1

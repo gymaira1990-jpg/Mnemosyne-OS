@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/version-9.1.3-brightgreen?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-9.1.4-brightgreen?style=flat-square" alt="version">
   <img src="https://img.shields.io/github/actions/workflow/status/gymaira1990-jpg/Mnemosyne-OS/test.yml?style=flat-square&label=CI" alt="CI">
   <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license">
   <img src="https://img.shields.io/badge/python-3.11+-blue?style=flat-square" alt="python">
@@ -17,11 +17,11 @@
 </p>
 
 <p align="center">
-  <b>🏔️ v9.1.3 · Patch — measure it, ask when unsure, ship through a gate</b><br>
+  <b>🏔️ v9.1.4 · Patch — cleaner product tree, gated docs, clean-room install smoke</b><br>
   <sub>
-  <b>Measurable</b>: eval with negative cases &amp; a discrimination self-check (re-score in reverse — if the score doesn't move, the ruler is broken)<br>
-  <b>Answerable</b>: when recall isn't sure it asks → your verdict reweights the memory → that verdict becomes a new test case<br>
-  <b>Releasable</b>: isolated pre-release instance; production deploys must match a commit already smoke-tested there
+  <b>Cleaner tree</b>: environment-specific tooling separated; docs describe a reproducible 40-card / 16-question demo baseline<br>
+  <b>Gated</b>: docs audit in CI + offline clean-room install smoke (schema → API → demo cards → recall)<br>
+  <b>Faster recall</b>: keyword scoring computed in Python — 1.8s → 0.4s on a 45k-memory corpus
   </sub>
 </p>
 
@@ -417,11 +417,11 @@ We publish the regressions, not just the wins:
 
 | Version | Date | Highlights |
 |---|---|---|
+| [v9.1.4](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.4) | 2026-12-20 | Public product cleanup, docs audit + install smoke gates, faster recall |
 | [v9.1.3](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.3) | 2026-11-08 | Docs alignment: where S runs, reproducible eval numbers, graph layer frozen |
 | [v9.1.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.2) | 2026-11-08 | Recall scoring fixes: real non-card corpus 62% → 74% |
 | [v9.1.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.1) | 2026-11-08 | Milestone: measurable · answerable · pre-releasable |
 | [v9.0.28](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.28) | 2026-11-07 | Numeric conflict detector (samples first, rules later) |
-| [v9.0.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.0) | 2026-11-03 | Memory OS: catalog cards · four-channel recall · server-side maintenance |
 
 Older releases → [GitHub Releases](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases)
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/version-9.1.3-brightgreen?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-9.1.4-brightgreen?style=flat-square" alt="version">
   <img src="https://img.shields.io/github/actions/workflow/status/gymaira1990-jpg/Mnemosyne-OS/test.yml?style=flat-square&label=CI" alt="CI">
   <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license">
   <img src="https://img.shields.io/badge/python-3.11+-blue?style=flat-square" alt="python">
@@ -17,11 +17,11 @@
 </p>
 
 <p align="center">
-  <b>🏔️ v9.1.3 · 修复版 —— 量得准、问得出口、发得出去</b><br>
+  <b>🏔️ v9.1.4 · 修复版 —— 产品树更干净、文档有门禁、干净安装可复现</b><br>
   <sub>
-  <b>可度量</b>：评测带负样本 + 区分度自检（同一批结果倒序重判，分数不变即尺子失效）<br>
-  <b>可求证</b>：召回拿不准就问人 → 你的裁决给记忆调权 → 这次裁决自动变成一道新评测题<br>
-  <b>可预发布</b>：独立预发布实例；生产部署必须对应一个已在预发布冒烟通过的提交
+  <b>产品树清理</b>：环境专属运维件剥离；文档改为可复现的 40 卡 / 16 题演示基线<br>
+  <b>门禁补齐</b>：文档体检接入 CI + 离线干净安装演练（schema → API → 演示卡 → 召回）<br>
+  <b>召回提速</b>：关键词打分改 Python 计算 —— 4.5 万条记忆语料 1.8s → 0.4s
   </sub>
 </p>
 
@@ -397,11 +397,11 @@ python3 scripts/seed_demo.py   # 可选：写入 5 条示例记忆并真跑一�
 
 | 版本 | 日期 | 亮点 |
 |---|---|---|
+| [v9.1.4](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.4) | 2026-12-20 | 公开产品树清理、文档门禁与干净安装演练、召回提速 |
 | [v9.1.3](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.3) | 2026-11-08 | 文档对齐：S 通道位置、可复现评测数字、图数据库冻结 |
 | [v9.1.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.2) | 2026-11-08 | 召回打分修复：真实非卡片语料 62% → 74% |
 | [v9.1.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.1) | 2026-11-08 | 里程碑：可度量 · 可求证 · 可预发布 |
 | [v9.0.28](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.28) | 2026-11-07 | 数字冲突检测器（先抓样本，再定规则） |
-| [v9.0.0](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.0.0) | 2026-11-03 | 记忆操作系统：著录卡 · 四通道召回 · 服务端管家 |
 
 更早的版本 → [GitHub Releases](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases) · 完整记录见 [CHANGELOG.md](CHANGELOG.md)
 

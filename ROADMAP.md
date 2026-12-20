@@ -1,11 +1,12 @@
 # Mnemosyne OS · Roadmap
 
-> v9.1.3 | 2026-11-08 📄 **文档对齐 + AGE 能力冻结**：S 通道归属更正（服务端默认开）、实测换成可复现的四组数字（demo 94% / 真实语料 38%→74%）、图数据库能力冻结；版本策略见 [docs/RELEASE-PLAN.md](docs/RELEASE-PLAN.md)
+> v9.1.4 | 2026-12-20 🔧 **公开产品树清理 + 安装/文档门禁**：环境专属运维件剥离、文档体检入 CI、离线干净安装演练（空库 24 表 → API → 40 演示卡 → 召回）、召回关键词打分提速（1.8s → 0.4s）；版本策略见 [docs/RELEASE-PLAN.md](docs/RELEASE-PLAN.md)
 
 ## 最近版本
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
+| [v9.1.4](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.4) | 2026-12-20 | 公开产品树清理、文档门禁、干净安装演练、召回性能修复 |
 | [v9.1.3](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.3) | 2026-11-08 | 文档对齐：S 通道位置、评测数字重测、AGE 能力冻结 |
 | [v9.1.2](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.2) | 2026-11-08 | 召回打分修复：真实非卡片语料 recall@10 62% → 74% |
 | [v9.1.1](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases/tag/v9.1.1) | 2026-11-08 | 里程碑：可度量 · 可求证 · 可预发布 |

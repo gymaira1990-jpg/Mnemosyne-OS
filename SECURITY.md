@@ -1,6 +1,6 @@
 # Security Policy
 
-> 当前版本: v9.1.3
+> 当前版本: v9.1.4
 
 ## Supported Versions
 
@@ -8,7 +8,8 @@
 
 | Version | Supported |
 |---|---|
-| 9.0.x | ✅ |
+| 9.1.x | ✅ |
+| 9.0.x | ⚠️ |
 | 8.0.x 及更早 | ❌ |
 
 ## Reporting a Vulnerability

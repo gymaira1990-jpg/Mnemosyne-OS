@@ -3,6 +3,31 @@
 All notable user-facing changes to Mnemosyne OS are recorded here.
 Older releases (before 9.0) are available on the [GitHub Releases page](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases).
 
+## [9.1.4] — 2026-12-20 — Public product cleanup, install smoke gate, recall perf
+
+### Added
+- `scripts/docs_audit.py` — checks relative links, referenced files, duplicate headings and internal-only terms across all tracked text files; wired into the CI lint job.
+- Clean-room install smoke: `scripts/smoke_install.sh` plus an offline deterministic embedding stub (`scripts/dev_mock_embedding.py`), and a CI `install-smoke` job covering a fresh PostgreSQL + pgvector database, schema import (24 tables), API startup, seeding 40 demo cards and recall/search checks.
+- `make smoke-install` target.
+
+### Changed
+- Public product tree cleanup: environment-specific deploy tooling is kept out of the public repository; README, INSTALL and VERIFICATION describe reproducible public commands with a 40-card / 16-question demo baseline.
+- Provider docs aligned to Hermes provider v7.9.0 and port 8010.
+- `scripts/bootstrap.sh` expected schema table count corrected to 24.
+
+### Fixed
+- Recall keyword scoring is computed in Python instead of SQL lateral ILIKE (1.8s → 0.4s on a 45k-memory corpus).
+- MCP provider bypasses environment proxies for localhost endpoints.
+- `scripts/seed_demo.py` usage notes aligned with v9.1.2 recall behavior and 16 eval questions.
+- Deploy guards: fail on an empty deploy file list; never overwrite environment-specific configuration paths.
+
+### Security
+- Docs audit now scans all tracked text files for internal-only terms in addition to Markdown checks.
+- Privacy scan remains zero-output on tracked files; CI runs privacy and version gates on `main` and `v*` tags.
+
+### Upgrade
+- Run `pip install -r requirements.txt`. `numpy` is constrained to `>=2.4,<2.5` so Python 3.11 stays supported. No API or schema changes in this release.
+
 ## [9.1.3] — 2026-11-08 — Documentation alignment and graph-layer freeze
 
 **Documentation-only release; no behavior change.**
