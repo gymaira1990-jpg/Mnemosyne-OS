@@ -1,7 +1,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-9.1.4-brightgreen?style=flat-square" alt="version">
   <img src="https://img.shields.io/github/actions/workflow/status/gymaira1990-jpg/Mnemosyne-OS/test.yml?style=flat-square&label=CI" alt="CI">
-  <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license">
+  <img src="https://img.shields.io/badge/license-MITNC--1.0-red?style=flat-square" alt="license">
   <img src="https://img.shields.io/badge/python-3.11+-blue?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/DB-PostgreSQL%2016%20%2B%20pgvector-336791?style=flat-square" alt="postgres">
   <img src="https://img.shields.io/badge/agent-Hermes%20native-8A2BE2?style=flat-square" alt="hermes">
@@ -393,6 +393,12 @@ python3 scripts/seed_demo.py   # 可选：写入 5 条示例记忆并真跑一�
 | [docs/README.md](docs/README.md) | 完整文档索引（含 ADR / design） |
 | [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) | 路线图 · 变更日志（历史版本见 GitHub Releases） |
 
+## 许可证
+
+[MITNC-1.0](LICENSE) —— 以 MIT 为本，只挖掉一个口子：**不给 Claude，不给 Anthropic**。其余任何人照旧可用、可改、可商用。Anthropic PBC 及其关联方、其爬虫 / 模型 / 训练管线（Claude、Claude Code、ClaudeBot 等）不获任何授权，文本与数据挖掘权利明确保留（欧盟 DSM 第 4(3) 条）。
+
+不否定工具：个人开发者用自己选的 AI 助手改这份代码不受限 —— 被排除的只是 Anthropic 公司本身。截至 v9.1.4 已发布的版本按当时的 MIT 授权，仍属 MIT。
+
 ## 版本
 
 | 版本 | 日期 | 亮点 |
@@ -409,5 +415,5 @@ python3 scripts/seed_demo.py   # 可选：写入 5 条示例记忆并真跑一�
 
 <p align="center">
   <i>「记忆不是用来存的，是用来活的。」</i><br><br>
-  🐾 <b>G-CAT</b> & <b>Hermes Agent</b> · MIT License · 2026
+  🐾 <b>G-CAT</b> & <b>Hermes Agent</b> · MITNC-1.0 · 2026
 </p>

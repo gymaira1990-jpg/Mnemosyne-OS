@@ -1,7 +1,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-9.1.4-brightgreen?style=flat-square" alt="version">
   <img src="https://img.shields.io/github/actions/workflow/status/gymaira1990-jpg/Mnemosyne-OS/test.yml?style=flat-square&label=CI" alt="CI">
-  <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license">
+  <img src="https://img.shields.io/badge/license-MITNC--1.0-red?style=flat-square" alt="license">
   <img src="https://img.shields.io/badge/python-3.11+-blue?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/DB-PostgreSQL%2016%20%2B%20pgvector-336791?style=flat-square" alt="postgres">
   <img src="https://img.shields.io/badge/agent-Hermes%20native-8A2BE2?style=flat-square" alt="hermes">
@@ -413,6 +413,12 @@ We publish the regressions, not just the wins:
 | [docs/design/](docs/design/) · [docs/adr/](docs/adr/) | Design docs · architecture decision records |
 | [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) | Where it is going · what changed |
 
+## License
+
+[MITNC-1.0](LICENSE) — MIT, with one carve-out: **no Claude, no Anthropic**. Everyone else may use, modify and ship this work exactly as before. Anthropic PBC, its affiliates, and its crawlers / models / training pipelines (Claude, Claude Code, ClaudeBot, …) are granted no rights of any kind, and text and data mining is expressly reserved (EU DSM Art. 4(3)).
+
+The tool is not banned: an individual developer may still use any AI assistant they choose on this work — only Anthropic the company is excluded. Releases up to and including v9.1.4 were published under plain MIT and remain MIT for those releases.
+
 ## Version History
 
 | Version | Date | Highlights |
@@ -433,5 +439,5 @@ Older releases → [GitHub Releases](https://github.com/gymaira1990-jpg/Mnemosyn
 
 <p align="center">
   <i>"Memory isn't for storing. It's for living."</i><br><br>
-  🐾 <b>G-CAT</b> & <b>Hermes Agent</b> · MIT License · 2026
+  🐾 <b>G-CAT</b> & <b>Hermes Agent</b> · MITNC-1.0 · 2026
 </p>

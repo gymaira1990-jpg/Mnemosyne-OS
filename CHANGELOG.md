@@ -3,6 +3,11 @@
 All notable user-facing changes to Mnemosyne OS are recorded here.
 Older releases (before 9.0) are available on the [GitHub Releases page](https://github.com/gymaira1990-jpg/Mnemosyne-OS/releases).
 
+## [Unreleased]
+
+### Changed
+- **License: MIT → MITNC-1.0 (MIT + No Claude).** Same MIT grants for everyone except Anthropic PBC, its affiliates and its crawlers / models / training pipelines (Claude, Claude Code, ClaudeBot, …); text-and-data-mining rights are expressly reserved (EU DSM Art. 4(3)). Independent developers using any AI tool remain unaffected; Anthropic is granted nothing. Releases up to and including v9.1.4 remain MIT for those releases. See [LICENSE](LICENSE).
+
 ## [9.1.4] — 2026-12-20 — Public product cleanup, install smoke gate, recall perf
 
 ### Added

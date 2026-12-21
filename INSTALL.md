@@ -332,4 +332,4 @@ A: 标准 pg_dump 即可：`pg_dump -U mnemosyne -d mnemosyne -Fc > backup.dump`
 
 ---
 
-*Mnemosyne OS · MIT License · 用记忆构建会思考的 Agent*
+*Mnemosyne OS · MITNC-1.0 (MIT + No Claude) · 用记忆构建会思考的 Agent*
